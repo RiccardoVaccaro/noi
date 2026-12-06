@@ -1,7 +1,7 @@
 // Service worker di 🩷: rende l'app installabile, la fa partire anche offline e mostra le notifiche.
-importScripts('config.js');
-var CACHE = 'noi-v2';
-var FILE = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+importScripts('config.js?v=3');
+var CACHE = 'noi-v3';
+var FILE = ['./', 'index.html', 'config.js?v=3', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', function (e) {
@@ -17,7 +17,9 @@ self.addEventListener('activate', function (e) {
 // Prima la rete (aggiornamenti subito), poi la cache se offline.
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(function (r) {
+  // Mai dalla cache HTTP del telefono: così gli aggiornamenti arrivano subito.
+  var rete = e.request.mode === 'navigate' ? fetch(e.request, {cache: 'no-store'}) : fetch(e.request.url, {cache: 'no-store'});
+  e.respondWith(rete.then(function (r) {
     var copia = r.clone();
     caches.open(CACHE).then(function (c) { c.put(e.request, copia); });
     return r;

@@ -212,7 +212,7 @@ input[type=date].campo { min-height: 52px; -webkit-appearance: none; appearance:
   <button data-v="noi"><i>🩷</i>Noi</button>
 </nav>
 
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
@@ -660,7 +660,7 @@ function vNoi() {
     '<button data-azione="' + (fid ? 'togliFaceId' : 'faceId') + '">' + (fid ? 'Disattiva' : 'Attiva') + '</button></div>';
   h += '<div class="voce"><div class="cosa">Aggiorna<small>Scarica gli ultimi dati</small></div><button data-azione="aggiorna">Aggiorna</button></div>';
   h += '<div class="voce"><div class="cosa">Esci<small>Al prossimo accesso servirà un nuovo codice</small></div><button data-azione="esci">Esci</button></div>';
-  h += '</div><div class="centro tenue" style="padding:10px 0 20px">🩷 versione 1</div>';
+  h += '</div><div class="centro tenue" style="padding:10px 0 20px">🩷 versione 1.1</div>';
   return h;
 }
 
