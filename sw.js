@@ -1,6 +1,6 @@
 // Service worker di 🩷: rende l'app installabile, la fa partire anche offline e mostra le notifiche.
 importScripts('config.js');
-var CACHE = 'noi-v1';
+var CACHE = 'noi-v2';
 var FILE = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
