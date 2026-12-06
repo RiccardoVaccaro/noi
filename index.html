@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>🩷</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#FFF6F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1418" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="🩷">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root {
+  --rosa: #E8789C; --rosa-scuro: #D6567F; --rosa-chiaro: #FCE4EC; --rosa-tenue: #FFF0F3;
+  --fondo: #FFF6F4; --carta: #FFFFFF; --testo: #3B2A30; --tenue: #8E7A80; --linea: #F1DDE2;
+  --ric: #6C8EBF; --ric-chiaro: #E3ECF8; --fed: #B07CC6; --fed-chiaro: #F1E6F6;
+  --ombra: 0 6px 24px rgba(214, 86, 127, .10);
+  --r: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #1C1418; --carta: #2A1F24; --testo: #F6E9ED; --tenue: #B79FA7; --linea: #3D2C33;
+    --rosa-chiaro: #4A2A36; --rosa-tenue: #33232A; --ric-chiaro: #26303F; --fed-chiaro: #352A3C;
+    --ombra: 0 6px 24px rgba(0, 0, 0, .35);
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--fondo); color: var(--testo); }
+body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+  padding: env(safe-area-inset-top) 0 0; min-height: 100vh; -webkit-user-select: none; user-select: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+.nascosto { display: none !important; }
+
+/* ---------- schermate a tutto schermo (accesso, blocco, avvio) ---------- */
+.pieno { position: fixed; inset: 0; z-index: 30; background: var(--fondo); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 32px 28px calc(32px + env(safe-area-inset-bottom)); text-align: center; }
+.cuoreGrande { font-size: 76px; line-height: 1; animation: battito 1.6s ease-in-out infinite; }
+@keyframes battito { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+.pieno h1 { font-size: 26px; margin: 18px 0 6px; }
+.pieno p { color: var(--tenue); margin: 0 0 22px; max-width: 320px; }
+.campo { width: 100%; max-width: 340px; border: 1.5px solid var(--linea); background: var(--carta); border-radius: 16px;
+  padding: 15px 16px; font-size: 17px; outline: none; }
+.campo:focus { border-color: var(--rosa); }
+.codice { text-align: center; letter-spacing: 10px; font-size: 26px; font-weight: 700; }
+.bottone { width: 100%; max-width: 340px; border: 0; border-radius: 16px; padding: 15px; font-weight: 650; font-size: 17px;
+  background: var(--rosa-scuro); color: #fff; margin-top: 12px; box-shadow: 0 6px 18px rgba(214, 86, 127, .3); }
+.bottone:disabled { opacity: .55; }
+.bottone.secondario { background: var(--rosa-chiaro); color: var(--rosa-scuro); box-shadow: none; }
+.link { background: none; border: 0; color: var(--rosa-scuro); font-weight: 600; margin-top: 16px; padding: 8px; }
+.errore { color: #C0392B; font-size: 14px; min-height: 20px; margin-top: 10px; }
+
+/* ---------- struttura ---------- */
+main { padding: 8px 16px calc(96px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+header.testa { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px 14px; }
+header.testa h2 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+header.testa .sotto { color: var(--tenue); font-size: 14px; }
+.scheda { background: var(--carta); border-radius: var(--r); padding: 18px; box-shadow: var(--ombra); margin-bottom: 14px; }
+.etichetta { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); margin-bottom: 6px; }
+nav.tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-around;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--carta) 88%, transparent);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--linea); }
+nav.tab button { flex: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 11px; font-weight: 600; color: var(--tenue); padding: 4px 0; }
+nav.tab button i { font-style: normal; font-size: 23px; filter: grayscale(1); opacity: .6; transition: .2s; }
+nav.tab button.attivo { color: var(--rosa-scuro); }
+nav.tab button.attivo i { filter: none; opacity: 1; transform: translateY(-1px) scale(1.08); }
+.vista { animation: entra .25s ease; }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- home ---------- */
+.eroe { background: linear-gradient(140deg, #F497B4 0%, #E8789C 45%, #D6567F 100%); color: #fff; text-align: center; padding: 26px 18px 22px; position: relative; overflow: hidden; }
+.eroe::before, .eroe::after { content: '🩷'; position: absolute; font-size: 90px; opacity: .13; }
+.eroe::before { left: -18px; top: -14px; transform: rotate(-18deg); }
+.eroe::after { right: -14px; bottom: -22px; transform: rotate(16deg); }
+.eroe .etichetta { color: rgba(255,255,255,.85); }
+.eroe .numero { font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.eroe .giorni { font-size: 18px; font-weight: 600; opacity: .95; }
+.eroe .dettaglio { margin-top: 10px; font-size: 14px; opacity: .9; }
+.conto { display: flex; justify-content: center; gap: 10px; margin: 8px 0 6px; }
+.conto div { background: var(--rosa-tenue); border-radius: 16px; padding: 10px 0; width: 70px; text-align: center; }
+.conto b { display: block; font-size: 28px; color: var(--rosa-scuro); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.conto span { font-size: 11px; color: var(--tenue); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.centro { text-align: center; }
+.titoloScheda { font-size: 19px; font-weight: 700; margin: 0 0 2px; }
+.tenue { color: var(--tenue); font-size: 14px; }
+.vuoto { color: var(--tenue); text-align: center; padding: 6px 0; }
+.pensieroHome { font-size: 18px; line-height: 1.45; margin: 6px 0 8px; white-space: pre-wrap; }
+.riga { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.riga:first-of-type { border-top: 0; }
+.pallino { width: 10px; height: 10px; border-radius: 99px; flex: none; }
+.p-insieme { background: var(--rosa); } .p-R { background: var(--ric); } .p-F { background: var(--fed); } .p-E, .p-altro { background: #E3B23C; }
+.riga .cosa { flex: 1; min-width: 0; }
+.riga .cosa b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- calendario ---------- */
+.mese { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.mese b { font-size: 19px; text-transform: capitalize; }
+.freccia { width: 38px; height: 38px; border-radius: 99px; border: 0; background: var(--rosa-tenue); color: var(--rosa-scuro); font-size: 18px; font-weight: 700; }
+.griglia { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.griglia .gs { font-size: 11px; font-weight: 700; color: var(--tenue); padding: 4px 0; }
+.giorno { position: relative; border: 0; background: none; border-radius: 14px; aspect-ratio: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; font-size: 15px; font-weight: 550; padding: 0; }
+.giorno.fuori { opacity: .3; }
+.giorno.oggi { color: var(--rosa-scuro); font-weight: 800; }
+.giorno.insieme { background: var(--rosa-chiaro); }
+.giorno.sel { background: var(--rosa-scuro) !important; color: #fff; }
+.giorno .punti { display: flex; gap: 3px; height: 6px; margin-top: 2px; }
+.giorno .punti i { width: 5px; height: 5px; border-radius: 9px; }
+.giorno.sel .punti i { background: #fff !important; }
+.legenda { display: flex; gap: 14px; justify-content: center; font-size: 12px; color: var(--tenue); margin-top: 12px; flex-wrap: wrap; }
+.legenda span { display: flex; align-items: center; gap: 5px; }
+.piu { position: fixed; right: 20px; bottom: calc(84px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 99px;
+  border: 0; background: var(--rosa-scuro); color: #fff; font-size: 30px; line-height: 1; box-shadow: 0 8px 22px rgba(214, 86, 127, .45); z-index: 9; }
+
+/* ---------- pensieri ---------- */
+.scrivi textarea { width: 100%; border: 0; background: var(--rosa-tenue); border-radius: 16px; padding: 14px; min-height: 84px;
+  resize: none; outline: none; font-size: 16px; }
+.scrivi .azioni { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.scrivi .azioni .bottone { margin: 0; width: auto; padding: 12px 22px; margin-left: auto; }
+.chip { border: 0; background: var(--rosa-tenue); border-radius: 99px; padding: 8px 11px; font-size: 18px; }
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.giornata { text-align: center; font-size: 12px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; margin: 10px 0 2px; }
+.bolla { max-width: 82%; padding: 11px 14px 8px; border-radius: 20px; position: relative; white-space: pre-wrap; word-wrap: break-word; box-shadow: var(--ombra); }
+.bolla.mia { align-self: flex-end; background: var(--rosa-scuro); color: #fff; border-bottom-right-radius: 6px; }
+.bolla.sua { align-self: flex-start; background: var(--carta); border-bottom-left-radius: 6px; }
+.bolla .ora { font-size: 11px; opacity: .7; margin-top: 4px; display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.bolla .cuoricino { position: absolute; bottom: -10px; font-size: 17px; }
+.bolla.mia .cuoricino { left: -6px; } .bolla.sua .cuoricino { right: -6px; }
+.bolla button.mini { background: none; border: 0; padding: 0 2px; font-size: 12px; opacity: .8; color: inherit; }
+
+/* ---------- profilo ---------- */
+.voce { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--linea); }
+.voce:first-of-type { border-top: 0; }
+.voce .cosa { flex: 1; }
+.voce .cosa small { display: block; color: var(--tenue); font-size: 13px; }
+.voce button { border: 0; border-radius: 12px; padding: 9px 14px; font-weight: 650; background: var(--rosa-chiaro); color: var(--rosa-scuro); }
+.avatar { width: 64px; height: 64px; border-radius: 99px; display: flex; align-items: center; justify-content: center; font-size: 28px;
+  font-weight: 800; color: #fff; margin: 0 auto 8px; }
+
+/* ---------- foglio (modulo dal basso) ---------- */
+.velo { position: fixed; inset: 0; background: rgba(40, 20, 28, .38); z-index: 40; animation: appari .2s; }
+@keyframes appari { from { opacity: 0; } }
+.foglio { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--fondo); border-radius: 26px 26px 0 0;
+  padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); max-height: 92vh; overflow: auto; animation: sali .28s cubic-bezier(.2, .9, .3, 1.1); max-width: 560px; margin: 0 auto; }
+@keyframes sali { from { transform: translateY(100%); } }
+.foglio .maniglia { width: 40px; height: 5px; border-radius: 9px; background: var(--linea); margin: 0 auto 12px; }
+.foglio h3 { margin: 0 0 14px; font-size: 21px; }
+.foglio label { display: block; font-size: 13px; font-weight: 700; color: var(--tenue); margin: 12px 0 6px; }
+.foglio .campo { max-width: none; }
+.scelta { display: flex; gap: 8px; flex-wrap: wrap; }
+.scelta button { flex: 1; border: 1.5px solid var(--linea); background: var(--carta); border-radius: 14px; padding: 11px 6px; font-weight: 600; font-size: 14px; }
+.scelta button.on { border-color: var(--rosa-scuro); background: var(--rosa-chiaro); color: var(--rosa-scuro); }
+.due { display: flex; gap: 10px; } .due > div { flex: 1; min-width: 0; } .due .campo { width: 100%; min-width: 0; }
+input[type=date].campo { min-height: 52px; -webkit-appearance: none; appearance: none; }
+
+.avviso { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60;
+  background: var(--testo); color: var(--fondo); padding: 11px 18px; border-radius: 99px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0,0,0,.2); animation: appari .2s; max-width: 90vw; text-align: center; }
+.carica { display: inline-block; width: 16px; height: 16px; border: 2.5px solid currentColor; border-right-color: transparent;
+  border-radius: 99px; animation: gira .7s linear infinite; vertical-align: -3px; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.banner { display: flex; gap: 12px; align-items: center; background: var(--rosa-chiaro); border-radius: 18px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+.banner span { flex: 1; }
+.banner button { border: 0; border-radius: 12px; padding: 9px 13px; font-weight: 650; background: var(--rosa-scuro); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- avvio -->
+<div id="avvio" class="pieno"><div class="cuoreGrande">🩷</div></div>
+
+<!-- accesso con codice via mail -->
+<div id="accesso" class="pieno nascosto">
+  <div class="cuoreGrande">🩷</div>
+  <h1>Ciao!</h1>
+  <div id="passoMail" style="width:100%;display:flex;flex-direction:column;align-items:center">
+    <p>Scrivi la tua mail: ti mando un codice per entrare.</p>
+    <input id="mail" class="campo" type="email" inputmode="email" autocomplete="email" placeholder="la tua mail">
+    <button id="mandaCodice" class="bottone">Mandami il codice</button>
+  </div>
+  <div id="passoCodice" class="nascosto" style="width:100%;flex-direction:column;align-items:center">
+    <p>Ti ho mandato un codice di 6 cifre. Controlla la mail (anche in Spam).</p>
+    <input id="codice" class="campo codice" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+    <button id="verifica" class="bottone">Entra</button>
+    <button id="indietro" class="link">Cambia mail</button>
+  </div>
+  <div id="erroreAccesso" class="errore"></div>
+</div>
+
+<!-- blocco con Face ID -->
+<div id="blocco" class="pieno nascosto">
+  <div class="cuoreGrande">🩷</div>
+  <h1 id="bloccoCiao">Bentornato</h1>
+  <p>L'app è protetta con Face ID.</p>
+  <button id="sblocca" class="bottone">Sblocca con Face ID</button>
+  <div id="erroreBlocco" class="errore"></div>
+</div>
+
+<main id="app" class="nascosto"></main>
+
+<nav class="tab nascosto" id="tab">
+  <button data-v="home" class="attivo"><i>🏠</i>Home</button>
+  <button data-v="calendario"><i>📅</i>Calendario</button>
+  <button data-v="pensieri"><i>💌</i>Pensieri</button>
+  <button data-v="noi"><i>🩷</i>Noi</button>
+</nav>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script>
+'use strict';
+var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
+var $ = function (s) { return document.querySelector(s); };
+var stato = {dati: null, vista: 'home', mese: null, giornoSel: null};
+
+/* ================= memoria locale ================= */
+function leggi(k) { try { return localStorage.getItem(CHIAVE + k) || ''; } catch (e) { return ''; } }
+function scrivi(k, v) { try { if (v) localStorage.setItem(CHIAVE + k, v); else localStorage.removeItem(CHIAVE + k); } catch (e) {} }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+/* ================= chiamate al server ================= */
+function api(azione, dati) {
+  var corpo = Object.assign({azione: azione, token: leggi('token')}, dati || {});
+  return fetch(NOI.API, {method: 'POST', body: JSON.stringify(corpo), headers: {'Content-Type': 'text/plain;charset=utf-8'}})
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (!r.ok && r.errore === 'accesso') { esci(true); throw new Error(r.messaggio); }
+      if (!r.ok) throw new Error(r.messaggio || r.errore || 'Errore');
+      if (r.dati) aggiornaDati(r.dati);
+      return r;
+    });
+}
+function aggiornaDati(d) { stato.dati = d; scrivi('dati', JSON.stringify(d)); disegna(); }
+function ricarica() { if (leggi('token')) return api('stato').catch(function (e) { if (navigator.onLine) avviso(e.message); }); }
+
+/* ================= avvisi ================= */
+var tAvviso;
+function avviso(t) {
+  var a = $('.avviso'); if (a) a.remove();
+  a = document.createElement('div'); a.className = 'avviso'; a.textContent = t; document.body.appendChild(a);
+  clearTimeout(tAvviso); tAvviso = setTimeout(function () { a.remove(); }, 2600);
+}
+
+/* ================= accesso ================= */
+function mostra(id) {
+  ['avvio', 'accesso', 'blocco'].forEach(function (x) { $('#' + x).classList.toggle('nascosto', x !== id); });
+  var dentro = !id;
+  $('#app').classList.toggle('nascosto', !dentro);
+  $('#tab').classList.toggle('nascosto', !dentro);
+}
+$('#mandaCodice').onclick = function () {
+  var m = $('#mail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(m)) { $('#erroreAccesso').textContent = 'Scrivi una mail valida.'; return; }
+  var b = this; b.disabled = true; b.innerHTML = '<span class="carica"></span>';
+  api('richiediCodice', {email: m}).then(function () {
+    scrivi('mail', m);
+    $('#passoMail').classList.add('nascosto'); $('#passoCodice').classList.remove('nascosto'); $('#passoCodice').style.display = 'flex';
+    $('#erroreAccesso').textContent = ''; $('#codice').focus();
+  }).catch(function (e) { $('#erroreAccesso').textContent = e.message; })
+    .finally(function () { b.disabled = false; b.textContent = 'Mandami il codice'; });
+};
+$('#codice').oninput = function () { if (this.value.replace(/\D/g, '').length === 6) $('#verifica').click(); };
+$('#verifica').onclick = function () {
+  var b = this; b.disabled = true; b.innerHTML = '<span class="carica"></span>';
+  api('verificaCodice', {email: leggi('mail'), codice: $('#codice').value.replace(/\D/g, ''), dispositivo: dispositivo()})
+    .then(function (r) {
+      scrivi('token', r.token); scrivi('chi', r.chi);
+      $('#codice').value = '';
+      entra(true);
+    }).catch(function (e) { $('#erroreAccesso').textContent = e.message; })
+    .finally(function () { b.disabled = false; b.textContent = 'Entra'; });
+};
+$('#indietro').onclick = function () {
+  $('#passoCodice').classList.add('nascosto'); $('#passoCodice').style.display = ''; $('#passoMail').classList.remove('nascosto');
+};
+function dispositivo() { return (navigator.userAgent.match(/\(([^)]+)\)/) || ['', ''])[1].slice(0, 100); }
+
+function esci(scaduto) {
+  if (!scaduto) api('esci').catch(function () {});
+  ['token', 'chi', 'dati', 'faceid'].forEach(function (k) { scrivi(k, ''); });
+  stato.dati = null;
+  $('#mail').value = leggi('mail');
+  $('#passoCodice').classList.add('nascosto'); $('#passoMail').classList.remove('nascosto');
+  mostra('accesso');
+  if (scaduto) $('#erroreAccesso').textContent = 'Accesso scaduto, entra di nuovo.';
+}
+
+/* ================= Face ID (passkey del telefono) ================= */
+function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function daB64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+function casuale(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function faceIdPossibile() {
+  if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
+  return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+}
+function attivaFaceId() {
+  var nome = nomeMio();
+  return navigator.credentials.create({publicKey: {
+    challenge: casuale(32),
+    rp: {name: '🩷', id: location.hostname},
+    user: {id: casuale(16), name: nome + ' · 🩷', displayName: nome},
+    pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}],
+    authenticatorSelection: {authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged'},
+    timeout: 60000, attestation: 'none'
+  }}).then(function (c) { scrivi('faceid', b64(c.rawId)); avviso('Face ID attivato 🩷'); disegna(); });
+}
+function sbloccaFaceId() {
+  return navigator.credentials.get({publicKey: {
+    challenge: casuale(32), rpId: location.hostname, userVerification: 'required', timeout: 60000,
+    allowCredentials: [{type: 'public-key', id: daB64(leggi('faceid')), transports: ['internal', 'hybrid']}]
+  }});
+}
+var sbloccata = false, nascostaDa = 0;
+function chiediSblocco() {
+  $('#bloccoCiao').textContent = 'Ciao ' + nomeMio() + ' 🩷';
+  $('#erroreBlocco').textContent = '';
+  mostra('blocco');
+  sbloccaFaceId().then(function () { sbloccata = true; mostra(null); ricarica(); })
+    .catch(function () { /* resta il bottone */ });
+}
+$('#sblocca').onclick = function () {
+  sbloccaFaceId().then(function () { sbloccata = true; mostra(null); ricarica(); })
+    .catch(function (e) { $('#erroreBlocco').textContent = 'Non riuscito, riprova.'; });
+};
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { nascostaDa = Date.now(); return; }
+  if (!leggi('token')) return;
+  // Dopo più di 5 minuti in background si richiude.
+  if (leggi('faceid') && nascostaDa && Date.now() - nascostaDa > 5 * 60000) { sbloccata = false; chiediSblocco(); return; }
+  ricarica();
+});
+
+/* ================= avvio ================= */
+function entra(primaVolta) {
+  try { stato.dati = JSON.parse(leggi('dati') || 'null'); } catch (e) { stato.dati = null; }
+  mostra(null);
+  if (stato.dati) disegna();
+  var r = ricarica();
+  if (primaVolta) {
+    $('#app').innerHTML = '<div class="pieno" style="position:static;min-height:70vh"><div class="carica" style="width:30px;height:30px;color:var(--rosa)"></div></div>';
+    r && r.then(function () { faceIdPossibile().then(function (ok) { if (ok) propostaFaceId(); }); });
+  }
+  avviaPush();
+}
+function propostaFaceId() {
+  apriFoglio('<h3>Proteggi l\'app con Face ID?</h3><p class="tenue">Così si apre solo col tuo volto e non dovrai più inserire codici.</p>' +
+    '<button class="bottone" id="fSi" style="max-width:none">Attiva Face ID</button><button class="bottone secondario" id="fNo" style="max-width:none">Più tardi</button>');
+  $('#fSi').onclick = function () { chiudiFoglio(); attivaFaceId().catch(function () { avviso('Face ID non attivato'); }); };
+  $('#fNo').onclick = chiudiFoglio;
+}
+
+/* ================= notifiche push ================= */
+var messaging = null, swReg = null;
+var swPronto = 'serviceWorker' in navigator
+  ? navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; return navigator.serviceWorker.ready; })
+  : Promise.reject(new Error('no sw'));
+swPronto.catch(function () {});
+function pushSupportate() {
+  try { return !!(NOI.FIREBASE && 'Notification' in window && 'PushManager' in window && firebase.messaging.isSupported()); } catch (e) { return false; }
+}
+function statoPush() {
+  if (!pushSupportate()) return 'non-supportate';
+  return Notification.permission === 'granted' ? 'attive' : Notification.permission === 'denied' ? 'negate' : 'da-attivare';
+}
+function avviaPush() {
+  if (!pushSupportate()) return;
+  if (!messaging) {
+    firebase.initializeApp(NOI.FIREBASE);
+    messaging = firebase.messaging();
+    messaging.onMessage(function (p) {
+      var d = p.data || {};
+      avviso((d.titolo || '🩷') + ' · ' + (d.testo || ''));
+      ricarica();
+    });
+  }
+  if (statoPush() === 'attive') prendiTokenPush();
+}
+function attivaPush() {
+  return Notification.requestPermission().then(function (p) {
+    if (p === 'granted') return prendiTokenPush().then(function () { avviso('Notifiche attive 🩷'); });
+    avviso('Notifiche non consentite'); disegna();
+  });
+}
+function prendiTokenPush() {
+  return swPronto.then(function () { return messaging.getToken({vapidKey: NOI.VAPID, serviceWorkerRegistration: swReg}); })
+    .then(function (t) {
+      if (t && t !== leggi('fcm')) return api('registraFcm', {fcm: t, dispositivo: dispositivo()}).then(function () { scrivi('fcm', t); });
+    }).catch(function (e) { console.warn(e); }).finally(disegna);
+}
+
+/* ================= utilità date ================= */
+var MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+var GS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+function d(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function ymd(x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+function oggiYmd() { return ymd(new Date()); }
+function giorniTra(a, b) { return Math.round((d(ymd(b)) - d(ymd(a))) / 864e5); }
+function dataBella(s, conAnno) {
+  var x = d(s), g = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][x.getDay()];
+  return g + ' ' + x.getDate() + ' ' + MESI[x.getMonth()] + (conAnno ? ' ' + x.getFullYear() : '');
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+function nomeMio() { var c = leggi('chi'); return c === 'F' ? 'Federica' : c === 'R' ? 'Riccardo' : ''; }
+function nome(chi) { return chi === 'R' ? 'Riccardo' : chi === 'F' ? 'Federica' : 'Entrambi'; }
+function altro() { return leggi('chi') === 'R' ? 'F' : 'R'; }
+
+/** Anni, mesi e giorni da una data (come si conterebbero a mano). */
+function durata(da, a) {
+  var y = a.getFullYear() - da.getFullYear(), m = a.getMonth() - da.getMonth(), g = a.getDate() - da.getDate();
+  if (g < 0) { m--; g += new Date(a.getFullYear(), a.getMonth(), 0).getDate(); }
+  if (m < 0) { y--; m += 12; }
+  return {anni: y, mesi: m, giorni: g};
+}
+function prossimoMesiversario(inizio) {
+  var oggi = d(oggiYmd()), x = new Date(oggi.getFullYear(), oggi.getMonth(), inizio.getDate());
+  if (x < oggi) x = new Date(oggi.getFullYear(), oggi.getMonth() + 1, inizio.getDate());
+  var mesi = (x.getFullYear() - inizio.getFullYear()) * 12 + x.getMonth() - inizio.getMonth();
+  return {data: x, mesi: mesi};
+}
+
+/* ================= disegno ================= */
+function disegna() {
+  if (!stato.dati || $('#app').classList.contains('nascosto')) return;
+  document.querySelectorAll('#tab button').forEach(function (b) { b.classList.toggle('attivo', b.dataset.v === stato.vista); });
+  var f = {home: vHome, calendario: vCalendario, pensieri: vPensieri, noi: vNoi}[stato.vista];
+  var scrollY = window.scrollY, bozza = $('#bozza') ? $('#bozza').value : null;
+  $('#app').innerHTML = '<div class="vista">' + f() + '</div>';
+  if (bozza !== null && $('#bozza')) $('#bozza').value = bozza;
+  collega();
+  window.scrollTo(0, scrollY);
+}
+document.querySelectorAll('#tab button').forEach(function (b) {
+  b.onclick = function () { stato.vista = b.dataset.v; history.replaceState(null, '', '#' + b.dataset.v); window.scrollTo(0, 0); disegna(); };
+});
+
+function eventiDel(giorno) {
+  return (stato.dati.eventi || []).filter(function (e) { return e.inizio <= giorno && (e.fine || e.inizio) >= giorno; })
+    .sort(function (a, b) { return (a.tipo === 'insieme' ? 0 : 1) - (b.tipo === 'insieme' ? 0 : 1); });
+}
+function classeEvento(e) { return e.tipo === 'insieme' ? 'p-insieme' : e.tipo === 'impegno' ? 'p-' + e.chi : 'p-altro'; }
+function rigaEvento(e, mostraData) {
+  var quando = e.fine && e.fine !== e.inizio ? 'dal ' + dataBella(e.inizio) + ' al ' + dataBella(e.fine) : dataBella(e.inizio);
+  var chi = e.tipo === 'insieme' ? 'Insieme 🩷' : nome(e.chi);
+  return '<div class="riga" data-ev="' + esc(e.id) + '"><span class="pallino ' + classeEvento(e) + '"></span><div class="cosa"><b>' +
+    esc(e.titolo || (e.tipo === 'insieme' ? 'Insieme' : 'Impegno')) + '</b><span class="tenue">' + esc(chi) + (mostraData ? ' · ' + quando : '') +
+    (e.nota ? ' · ' + esc(e.nota) : '') + '</span></div></div>';
+}
+
+/* ---------- Home ---------- */
+var tConto;
+function vHome() {
+  var D = stato.dati, inizio = d(D.inizio), oggi = new Date();
+  var giorni = giorniTra(inizio, oggi), du = durata(inizio, d(oggiYmd()));
+  var pm = prossimoMesiversario(inizio), traPm = giorniTra(new Date(), pm.data);
+  var parti = [];
+  if (du.anni) parti.push(du.anni + (du.anni === 1 ? ' anno' : ' anni'));
+  if (du.mesi) parti.push(du.mesi + (du.mesi === 1 ? ' mese' : ' mesi'));
+  if (du.giorni) parti.push(du.giorni + (du.giorni === 1 ? ' giorno' : ' giorni'));
+  var anniv = pm.mesi % 12 === 0 ? (pm.mesi / 12) + '° anniversario' : pm.mesi + '° mesiversario';
+
+  var h = '<header class="testa"><div><div class="sotto">' + esc(dataBella(oggiYmd())) + '</div><h2>Ciao ' + esc(nomeMio()) + '</h2></div></header>';
+  h += bannerPush();
+  h += '<div class="scheda eroe"><div class="etichetta">Insieme da</div><div class="numero">' + giorni.toLocaleString('it-IT') +
+    '</div><div class="giorni">giorni 🩷</div><div class="dettaglio">' + esc(parti.join(', ').replace(/, ([^,]*)$/, ' e $1')) +
+    '<br>' + (traPm === 0 ? 'Oggi è il ' + anniv + '! 🎉' : anniv + ' tra ' + traPm + (traPm === 1 ? ' giorno' : ' giorni')) + '</div></div>';
+
+  // Prossimo incontro
+  var oggiS = oggiYmd();
+  var ora = (D.eventi || []).filter(function (e) { return e.tipo === 'insieme' && e.inizio <= oggiS && e.fine >= oggiS; })[0];
+  var pross = (D.eventi || []).filter(function (e) { return e.tipo === 'insieme' && e.inizio > oggiS; })
+    .sort(function (a, b) { return a.inizio < b.inizio ? -1 : 1; })[0];
+  h += '<div class="scheda centro"><div class="etichetta">Prossimo incontro</div>';
+  if (ora) {
+    h += '<div class="titoloScheda">Siete insieme 🩷</div><div class="tenue">' + esc(ora.titolo || '') + (ora.fine !== ora.inizio ? ' · fino a ' + dataBella(ora.fine) : '') + '</div>';
+    if (pross) h += '<div class="tenue" style="margin-top:8px">Poi: ' + esc(dataBella(pross.inizio)) + '</div>';
+  } else if (pross) {
+    h += '<div class="titoloScheda">' + esc(pross.titolo || 'Insieme') + '</div><div class="tenue">' + esc(dataBella(pross.inizio, true)) + '</div>' +
+      '<div class="conto" id="conto" data-a="' + pross.inizio + '"></div>';
+  } else {
+    h += '<div class="vuoto">Nessun incontro in calendario.<br><button class="link" data-azione="nuovoInsieme">+ Segna il prossimo</button></div>';
+  }
+  h += '</div>';
+
+  // Ultimo pensiero ricevuto
+  var mio = leggi('chi');
+  var p = (D.pensieri || []).filter(function (x) { return x.chi !== mio; })[0];
+  h += '<div class="scheda" data-vai="pensieri"><div class="etichetta">Da ' + esc(nome(altro())) + '</div>';
+  h += p ? '<div class="pensieroHome">' + esc(p.testo) + '</div><div class="tenue">' + esc(quandoPensiero(p.ts)) + (p.cuore ? ' · 🩷' : '') + '</div>'
+    : '<div class="vuoto">Ancora nessun pensiero.</div>';
+  h += '</div>';
+
+  // Oggi e domani
+  var dom = ymd(new Date(Date.now() + 864e5));
+  var eo = eventiDel(oggiS), ed = eventiDel(dom);
+  if (eo.length || ed.length) {
+    h += '<div class="scheda"><div class="etichetta">In calendario</div>';
+    if (eo.length) h += '<div class="tenue" style="margin:4px 0">Oggi</div>' + eo.map(function (e) { return rigaEvento(e); }).join('');
+    if (ed.length) h += '<div class="tenue" style="margin:8px 0 4px">Domani</div>' + ed.map(function (e) { return rigaEvento(e); }).join('');
+    h += '</div>';
+  }
+  return h;
+}
+function aggiornaConto() {
+  var c = $('#conto'); if (!c) return;
+  var ms = d(c.dataset.a) - new Date();
+  if (ms <= 0) { ricarica(); return; }
+  var g = Math.floor(ms / 864e5), o = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+  c.innerHTML = [[g, 'giorni'], [o, 'ore'], [m, 'min'], [s, 'sec']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+}
+setInterval(aggiornaConto, 1000);
+
+function bannerPush() {
+  var s = statoPush();
+  if (s !== 'da-attivare') return '';
+  return '<div class="banner"><span>Attiva le notifiche per sapere quando ' + esc(nome(altro())) + ' ti scrive.</span><button data-azione="push">Attiva</button></div>';
+}
+
+/* ---------- Calendario ---------- */
+function vCalendario() {
+  if (!stato.mese) { var o = new Date(); stato.mese = new Date(o.getFullYear(), o.getMonth(), 1); }
+  if (!stato.giornoSel) stato.giornoSel = oggiYmd();
+  var m = stato.mese, primo = (m.getDay() + 6) % 7, inizio = new Date(m.getFullYear(), m.getMonth(), 1 - primo);
+  var h = '<header class="testa"><h2>Calendario</h2></header><div class="scheda">';
+  h += '<div class="mese"><button class="freccia" data-mese="-1">‹</button><b>' + MESI[m.getMonth()] + ' ' + m.getFullYear() +
+    '</b><button class="freccia" data-mese="1">›</button></div><div class="griglia">';
+  h += GS.map(function (g) { return '<div class="gs">' + g + '</div>'; }).join('');
+  for (var i = 0; i < 42; i++) {
+    var x = new Date(inizio.getFullYear(), inizio.getMonth(), inizio.getDate() + i), s = ymd(x);
+    if (i === 35 && x.getMonth() !== m.getMonth()) break;
+    var ev = eventiDel(s), ins = ev.some(function (e) { return e.tipo === 'insieme'; });
+    var cl = 'giorno' + (x.getMonth() !== m.getMonth() ? ' fuori' : '') + (s === oggiYmd() ? ' oggi' : '') + (ins ? ' insieme' : '') + (s === stato.giornoSel ? ' sel' : '');
+    var punti = ev.filter(function (e) { return e.tipo !== 'insieme'; }).slice(0, 3).map(function (e) {
+      return '<i class="' + classeEvento(e) + '"></i>'; }).join('');
+    h += '<button class="' + cl + '" data-giorno="' + s + '">' + x.getDate() + '<span class="punti">' + punti + '</span></button>';
+  }
+  h += '</div><div class="legenda"><span><i class="pallino p-insieme"></i>Insieme</span><span><i class="pallino p-R"></i>Riccardo</span>' +
+    '<span><i class="pallino p-F"></i>Federica</span><span><i class="pallino p-altro"></i>Altro</span></div></div>';
+  var lista = eventiDel(stato.giornoSel);
+  h += '<div class="scheda"><div class="etichetta">' + esc(dataBella(stato.giornoSel)) + '</div>' +
+    (lista.length ? lista.map(function (e) { return rigaEvento(e); }).join('') : '<div class="vuoto">Niente in programma.</div>') + '</div>';
+  var pross = (stato.dati.eventi || []).filter(function (e) { return e.fine >= oggiYmd(); }).sort(function (a, b) { return a.inizio < b.inizio ? -1 : 1; }).slice(0, 8);
+  if (pross.length) h += '<div class="scheda"><div class="etichetta">Prossimi</div>' + pross.map(function (e) { return rigaEvento(e, true); }).join('') + '</div>';
+  h += '<button class="piu" data-azione="nuovo">+</button>';
+  return h;
+}
+
+function moduloEvento(ev) {
+  ev = ev || {tipo: 'insieme', chi: leggi('chi'), inizio: stato.giornoSel || oggiYmd()};
+  var e = Object.assign({}, ev);
+  function sc(campo, opzioni) {
+    return '<div class="scelta" data-campo="' + campo + '">' + opzioni.map(function (o) {
+      return '<button type="button" data-val="' + o[0] + '" class="' + (e[campo] === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  }
+  apriFoglio('<h3>' + (ev.id ? 'Modifica' : 'Nuovo evento') + '</h3>' +
+    '<label>Che cos\'è</label>' + sc('tipo', [['insieme', '🩷 Insieme'], ['impegno', '🗓 Impegno'], ['altro', '⭐ Altro']]) +
+    '<div id="rigaChi"><label>Di chi</label>' + sc('chi', [['R', 'Riccardo'], ['F', 'Federica'], ['E', 'Entrambi']]) + '</div>' +
+    '<label>Titolo</label><input class="campo" id="evTitolo" maxlength="120" placeholder="es. Weekend a Roma, turno, licenza…" value="' + esc(e.titolo || '') + '">' +
+    '<div class="due"><div><label>Dal</label><input class="campo" type="date" id="evInizio" value="' + esc(e.inizio) + '"></div>' +
+    '<div><label>Al</label><input class="campo" type="date" id="evFine" value="' + esc(e.fine || e.inizio) + '"></div></div>' +
+    '<label>Nota</label><input class="campo" id="evNota" maxlength="500" placeholder="facoltativa" value="' + esc(e.nota || '') + '">' +
+    '<button class="bottone" id="evSalva" style="max-width:none;margin-top:18px">Salva</button>' +
+    (ev.id ? '<button class="bottone secondario" id="evElimina" style="max-width:none">Elimina</button>' : ''));
+  function chiVisibile() { $('#rigaChi').style.display = e.tipo === 'impegno' ? '' : 'none'; }
+  chiVisibile();
+  document.querySelectorAll('.foglio .scelta').forEach(function (s) {
+    s.onclick = function (x) {
+      var b = x.target.closest('button'); if (!b) return;
+      e[s.dataset.campo] = b.dataset.val;
+      s.querySelectorAll('button').forEach(function (y) { y.classList.toggle('on', y === b); });
+      chiVisibile();
+    };
+  });
+  $('#evInizio').onchange = function () { if (!$('#evFine').value || $('#evFine').value < this.value) $('#evFine').value = this.value; };
+  $('#evSalva').onclick = function () {
+    var dati = {id: ev.id || '', tipo: e.tipo, chi: e.tipo === 'impegno' ? e.chi : 'E', titolo: $('#evTitolo').value.trim(),
+      inizio: $('#evInizio').value, fine: $('#evFine').value, nota: $('#evNota').value.trim()};
+    if (!dati.inizio) { avviso('Scegli la data'); return; }
+    if (dati.fine < dati.inizio) dati.fine = dati.inizio;
+    var b = this; b.disabled = true; b.innerHTML = '<span class="carica"></span>';
+    // Si vede subito, poi arriva la conferma dal server.
+    var lista = stato.dati.eventi.filter(function (x) { return x.id !== dati.id; });
+    lista.push(Object.assign({}, dati, {id: dati.id || 'tmp' + Date.now()}));
+    stato.dati.eventi = lista; stato.giornoSel = dati.inizio; stato.mese = new Date(d(dati.inizio).getFullYear(), d(dati.inizio).getMonth(), 1);
+    chiudiFoglio(); disegna();
+    api('salvaEvento', {evento: dati}).then(function () { avviso('Salvato 🩷'); }).catch(function (x) { avviso(x.message); ricarica(); });
+  };
+  if (ev.id) $('#evElimina').onclick = function () {
+    if (!confirm('Eliminare questo evento?')) return;
+    stato.dati.eventi = stato.dati.eventi.filter(function (x) { return x.id !== ev.id; });
+    chiudiFoglio(); disegna();
+    api('eliminaEvento', {id: ev.id}).catch(function (x) { avviso(x.message); ricarica(); });
+  };
+}
+
+/* ---------- Pensieri ---------- */
+function quandoPensiero(ts) {
+  var x = new Date(ts), oggi = oggiYmd(), g = ymd(x);
+  var ora = String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
+  if (g === oggi) return 'oggi alle ' + ora;
+  if (g === ymd(new Date(Date.now() - 864e5))) return 'ieri alle ' + ora;
+  return dataBella(g) + ' alle ' + ora;
+}
+var SPUNTI = ['🩷', '😘', '🥰', '🌙', '☀️', '🤍'];
+function vPensieri() {
+  var D = stato.dati, mio = leggi('chi'), oggi = oggiYmd();
+  var scrittoOggi = (D.pensieri || []).some(function (p) { return p.chi === mio && ymd(new Date(p.ts)) === oggi; });
+  var h = '<header class="testa"><div><h2>Pensieri</h2><div class="sotto">' +
+    (scrittoOggi ? 'Hai già scritto oggi 🩷' : 'Scrivi il pensiero di oggi per ' + esc(nome(altro()))) + '</div></div></header>';
+  h += '<div class="scheda scrivi"><textarea id="bozza" maxlength="1000" placeholder="Cosa vuoi dire a ' + esc(nome(altro())) + '?"></textarea>' +
+    '<div class="azioni">' + SPUNTI.slice(0, 4).map(function (s) { return '<button class="chip" data-spunto="' + s + '">' + s + '</button>'; }).join('') +
+    '<button class="bottone" data-azione="invia">Invia</button></div></div>';
+  var lista = (D.pensieri || []).slice(0, 80);
+  h += '<div class="chat">';
+  if (!lista.length) h += '<div class="vuoto">Il primo pensiero lo scrivi tu? 🩷</div>';
+  var ultimoGiorno = '';
+  // Più recenti in alto, raggruppati per giorno.
+  lista.forEach(function (p) {
+    var g = ymd(new Date(p.ts));
+    if (g !== ultimoGiorno) { h += '<div class="giornata">' + (g === oggi ? 'Oggi' : esc(dataBella(g))) + '</div>'; ultimoGiorno = g; }
+    var miaB = p.chi === mio, x = new Date(p.ts);
+    h += '<div class="bolla ' + (miaB ? 'mia' : 'sua') + '" data-pensiero="' + esc(p.id) + '">' + esc(p.testo) +
+      '<div class="ora">' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0') +
+      (miaB ? '<button class="mini" data-elimina="' + esc(p.id) + '">elimina</button>' : '<button class="mini" data-cuore="' + esc(p.id) + '">' + (p.cuore ? '🩷' : '♡') + '</button>') +
+      '</div>' + (p.cuore && miaB ? '<span class="cuoricino">🩷</span>' : '') + '</div>';
+  });
+  h += '</div>';
+  return h;
+}
+function inviaPensiero() {
+  var t = $('#bozza').value.trim();
+  if (!t) { $('#bozza').focus(); return; }
+  var tmp = {id: 'tmp' + Date.now(), chi: leggi('chi'), testo: t, ts: new Date().toISOString(), cuore: ''};
+  stato.dati.pensieri = [tmp].concat(stato.dati.pensieri || []);
+  $('#bozza').value = '';
+  disegna();
+  api('inviaPensiero', {testo: t}).then(function () { avviso('Inviato a ' + nome(altro()) + ' 🩷'); })
+    .catch(function (e) { avviso(e.message); stato.dati.pensieri = stato.dati.pensieri.filter(function (p) { return p !== tmp; }); disegna(); $('#bozza').value = t; });
+}
+
+/* ---------- Noi ---------- */
+function vNoi() {
+  var D = stato.dati, mio = leggi('chi'), s = statoPush(), fid = !!leggi('faceid');
+  var col = mio === 'R' ? 'var(--ric)' : 'var(--fed)';
+  var h = '<header class="testa"><h2>Noi</h2></header>';
+  h += '<div class="scheda centro"><div class="avatar" style="background:' + col + '">' + esc(nomeMio().charAt(0)) + '</div>' +
+    '<div class="titoloScheda">' + esc(nomeMio()) + '</div><div class="tenue">con ' + esc(nome(altro())) + ' dal ' + esc(dataBella(D.inizio, true)) + ' 🩷</div></div>';
+  h += '<div class="scheda">';
+  h += '<div class="voce"><div class="cosa">Notifiche<small>' + ({'attive': 'Attive su questo telefono', 'negate': 'Bloccate: riattivale da Impostazioni → Notifiche → 🩷',
+    'da-attivare': 'Non ancora attive', 'non-supportate': NOI.FIREBASE ? 'Aggiungi l\'app alla schermata Home per riceverle' : 'In arrivo'}[s]) + '</small></div>' +
+    (s === 'da-attivare' ? '<button data-azione="push">Attiva</button>' : s === 'attive' ? '<button data-azione="prova">Prova</button>' : '') + '</div>';
+  h += '<div class="voce"><div class="cosa">Face ID<small>' + (fid ? 'L\'app si apre col tuo volto' : 'Non attivo') + '</small></div>' +
+    '<button data-azione="' + (fid ? 'togliFaceId' : 'faceId') + '">' + (fid ? 'Disattiva' : 'Attiva') + '</button></div>';
+  h += '<div class="voce"><div class="cosa">Aggiorna<small>Scarica gli ultimi dati</small></div><button data-azione="aggiorna">Aggiorna</button></div>';
+  h += '<div class="voce"><div class="cosa">Esci<small>Al prossimo accesso servirà un nuovo codice</small></div><button data-azione="esci">Esci</button></div>';
+  h += '</div><div class="centro tenue" style="padding:10px 0 20px">🩷 versione 1</div>';
+  return h;
+}
+
+/* ================= interazioni ================= */
+function collega() {
+  var app = $('#app');
+  app.onclick = function (e) {
+    var t = e.target;
+    var a = t.closest('[data-azione]');
+    if (a) {
+      var az = a.dataset.azione;
+      if (az === 'nuovo') moduloEvento();
+      if (az === 'nuovoInsieme') moduloEvento({tipo: 'insieme', chi: 'E', inizio: ymd(new Date(Date.now() + 864e5))});
+      if (az === 'push') attivaPush();
+      if (az === 'prova') api('provaNotifica').then(function () { avviso('Notifica inviata'); }).catch(function (x) { avviso(x.message); });
+      if (az === 'faceId') attivaFaceId().catch(function () { avviso('Face ID non attivato'); });
+      if (az === 'togliFaceId') { scrivi('faceid', ''); avviso('Face ID disattivato'); disegna(); }
+      if (az === 'aggiorna') ricarica().then(function () { avviso('Aggiornato'); });
+      if (az === 'esci' && confirm('Vuoi uscire?')) esci();
+      if (az === 'invia') inviaPensiero();
+      return;
+    }
+    var m = t.closest('[data-mese]');
+    if (m) { stato.mese = new Date(stato.mese.getFullYear(), stato.mese.getMonth() + Number(m.dataset.mese), 1); disegna(); return; }
+    var g = t.closest('[data-giorno]');
+    if (g) {
+      if (stato.giornoSel === g.dataset.giorno && !eventiDel(g.dataset.giorno).length) { moduloEvento(); return; }
+      stato.giornoSel = g.dataset.giorno; var x = d(g.dataset.giorno);
+      stato.mese = new Date(x.getFullYear(), x.getMonth(), 1); disegna(); return;
+    }
+    var ev = t.closest('[data-ev]');
+    if (ev) { var e2 = stato.dati.eventi.filter(function (x) { return x.id === ev.dataset.ev; })[0]; if (e2) moduloEvento(e2); return; }
+    var sp = t.closest('[data-spunto]');
+    if (sp) { var bz = $('#bozza'); bz.value += sp.dataset.spunto; bz.focus(); return; }
+    var c = t.closest('[data-cuore]');
+    if (c) {
+      var p = stato.dati.pensieri.filter(function (x) { return x.id === c.dataset.cuore; })[0];
+      if (p) { p.cuore = p.cuore ? '' : '🩷'; disegna(); api('cuorePensiero', {id: p.id}).catch(function (x) { avviso(x.message); }); }
+      return;
+    }
+    var el = t.closest('[data-elimina]');
+    if (el && confirm('Eliminare questo pensiero?')) {
+      stato.dati.pensieri = stato.dati.pensieri.filter(function (x) { return x.id !== el.dataset.elimina; }); disegna();
+      api('eliminaPensiero', {id: el.dataset.elimina}).catch(function (x) { avviso(x.message); });
+      return;
+    }
+    var v = t.closest('[data-vai]');
+    if (v) { stato.vista = v.dataset.vai; disegna(); window.scrollTo(0, 0); }
+  };
+  // Doppio tocco su un pensiero di lei/lui = cuore.
+  app.ondblclick = function (e) {
+    var b = e.target.closest('.bolla.sua'); if (!b) return;
+    var btn = b.querySelector('[data-cuore]'); if (btn) btn.click();
+  };
+  aggiornaConto();
+}
+
+/* ---------- foglio dal basso ---------- */
+function apriFoglio(html) {
+  chiudiFoglio();
+  var v = document.createElement('div'); v.className = 'velo'; v.onclick = chiudiFoglio;
+  var f = document.createElement('div'); f.className = 'foglio'; f.innerHTML = '<div class="maniglia"></div>' + html;
+  document.body.appendChild(v); document.body.appendChild(f);
+}
+function chiudiFoglio() { document.querySelectorAll('.velo, .foglio').forEach(function (x) { x.remove(); }); }
+
+/* ================= partenza ================= */
+(function () {
+  var h = location.hash.slice(1);
+  if (['home', 'calendario', 'pensieri', 'noi'].indexOf(h) >= 0) stato.vista = h;
+  window.addEventListener('online', ricarica);
+  setInterval(function () { if (!document.hidden && sbloccata) ricarica(); }, 60000);
+  if (!leggi('token')) { $('#mail').value = leggi('mail'); mostra('accesso'); return; }
+  if (leggi('faceid')) { entra(false); sbloccata = false; chiediSblocco(); return; }
+  sbloccata = true;
+  entra(false);
+})();
+</script>
+</body>
+</html>
