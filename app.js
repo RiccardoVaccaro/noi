@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '2.0';
+var VERSIONE = '2.0.1';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -190,7 +190,8 @@ function attivaPush() {
 function prendiTokenPush() {
   return swPronto.then(function () { return messaging.getToken({vapidKey: NOI.VAPID, serviceWorkerRegistration: swReg}); })
     .then(function (t) {
-      if (t && t !== leggi('fcm')) return api('registraFcm', {fcm: t, dispositivo: dispositivo()}).then(function () { scrivi('fcm', t); });
+      // Lo manda a ogni apertura: se il server l'avesse perso, si ripristina da solo.
+      if (t) return api('registraFcm', {fcm: t, dispositivo: dispositivo()}).then(function () { scrivi('fcm', t); });
     }).catch(function (e) { console.warn(e); }).finally(disegna);
 }
 
