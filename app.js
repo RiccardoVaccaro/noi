@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '2.0.1';
+var VERSIONE = '2.0.2';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -181,6 +181,7 @@ function avviaPush() {
   }
   if (statoPush() === 'attive') prendiTokenPush();
 }
+var erroreFcm = '';
 function attivaPush() {
   return Notification.requestPermission().then(function (p) {
     if (p === 'granted') { avviaPush(); return prendiTokenPush().then(function () { avviso('Notifiche attive 🩷'); }); }
@@ -190,9 +191,17 @@ function attivaPush() {
 function prendiTokenPush() {
   return swPronto.then(function () { return messaging.getToken({vapidKey: NOI.VAPID, serviceWorkerRegistration: swReg}); })
     .then(function (t) {
+      if (!t) throw new Error('nessun token');
+      erroreFcm = '';
       // Lo manda a ogni apertura: se il server l'avesse perso, si ripristina da solo.
-      if (t) return api('registraFcm', {fcm: t, dispositivo: dispositivo()}).then(function () { scrivi('fcm', t); });
-    }).catch(function (e) { console.warn(e); }).finally(disegna);
+      return api('registraFcm', {fcm: t, dispositivo: dispositivo()}).then(function () { scrivi('fcm', t); });
+    }).catch(function (e) {
+      console.warn(e);
+      erroreFcm = String(e && (e.code || e.message) || e).slice(0, 90);
+      scrivi('fcm', '');
+      // Lascia traccia nel foglio per capire cosa non va.
+      api('registraFcm', {fcm: '', dispositivo: 'ERRORE push: ' + erroreFcm}).catch(function () {});
+    }).finally(disegna);
 }
 
 /* ================= utilità ================= */
@@ -898,7 +907,8 @@ function vIo() {
   h += '<div class="sezione-titolo">Impostazioni</div><div class="scheda">';
   h += '<div class="voce"><div class="cosa">Notifiche<small>' + ({'attive': 'Attive su questo telefono', 'negate': 'Bloccate: riattivale da Impostazioni → Notifiche → 🩷',
     'da-attivare': 'Non ancora attive', 'non-supportate': 'Apri l\'app dall\'icona sulla schermata Home per riceverle'}[s]) + '</small></div>' +
-    (s === 'da-attivare' ? '<button data-azione="push">Attiva</button>' : s === 'attive' ? '<button data-azione="prova">Prova</button>' : '') + '</div>';
+    (s === 'da-attivare' || (s === 'attive' && !leggi('fcm')) ? '<button data-azione="push">' + (s === 'attive' ? 'Ricollega' : 'Attiva') + '</button>' : s === 'attive' ? '<button data-azione="prova">Prova</button>' : '') + '</div>';
+  if (s === 'attive' && !leggi('fcm')) h += '<div class="tenue" style="padding:0 0 10px;font-size:13px">Permesso dato ma telefono non collegato' + (erroreFcm ? ': ' + esc(erroreFcm) : '') + '</div>';
   h += '<div class="voce"><div class="cosa">Face ID<small>' + (fid ? 'L\'app si apre col tuo volto' : 'Non attivo') + '</small></div>' +
     '<button data-azione="' + (fid ? 'togliFaceId' : 'faceId') + '">' + (fid ? 'Disattiva' : 'Attiva') + '</button></div>';
   h += '<div class="voce"><div class="cosa">Aggiorna<small>Scarica gli ultimi dati</small></div><button data-azione="aggiorna">Aggiorna</button></div>';
