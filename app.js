@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '2.0.2';
+var VERSIONE = '2.0.3';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -188,13 +188,22 @@ function attivaPush() {
     avviso('Notifiche non consentite'); disegna();
   });
 }
-function prendiTokenPush() {
+function prendiTokenPush(rifatto) {
   return swPronto.then(function () { return messaging.getToken({vapidKey: NOI.VAPID, serviceWorkerRegistration: swReg}); })
     .then(function (t) {
       if (!t) throw new Error('nessun token');
       erroreFcm = '';
       // Lo manda a ogni apertura: se il server l'avesse perso, si ripristina da solo.
-      return api('registraFcm', {fcm: t, dispositivo: dispositivo()}).then(function () { scrivi('fcm', t); });
+      return api('registraFcm', {fcm: t, dispositivo: dispositivo()}).then(function (r) {
+        if (!r.fcmNonValido) { scrivi('fcm', t); return; }
+        // Google dice che il collegamento è scaduto: lo butto e ne creo uno nuovo (una volta sola).
+        if (rifatto) throw new Error('collegamento rifiutato da Google');
+        return messaging.deleteToken().catch(function () {})
+          .then(function () { return swReg && swReg.pushManager.getSubscription(); })
+          .then(function (sub) { return sub && sub.unsubscribe(); })
+          .catch(function () {})
+          .then(function () { return prendiTokenPush(true); });
+      });
     }).catch(function (e) {
       console.warn(e);
       erroreFcm = String(e && (e.code || e.message) || e).slice(0, 90);
