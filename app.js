@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '2.1';
+var VERSIONE = '2.1.1';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -162,6 +162,10 @@ var swPronto = 'serviceWorker' in navigator
   ? navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; r.update().catch(function () {}); return navigator.serviceWorker.ready; })
   : Promise.reject(new Error('no sw'));
 swPronto.catch(function () {});
+// Il service worker mostra sempre la notifica; se l'app è aperta aggiorno anche i dati.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+  if (e.data && e.data.tipo === 'notifica') ricarica();
+});
 function pushSupportate() {
   try { return !!(NOI.FIREBASE && 'Notification' in window && 'PushManager' in window && firebase.messaging.isSupported()); } catch (e) { return false; }
 }
@@ -174,11 +178,7 @@ function avviaPush() {
   if (!messaging) {
     firebase.initializeApp(NOI.FIREBASE);
     messaging = firebase.messaging();
-    messaging.onMessage(function (p) {
-      var d = p.data || {};
-      avviso((d.titolo || '🩷') + ' · ' + (d.testo || ''));
-      ricarica();
-    });
+
   }
   if (statoPush() === 'attive') prendiTokenPush();
 }
@@ -210,7 +210,7 @@ function prendiTokenPush(rifatto) {
       erroreFcm = String(e && (e.code || e.message) || e).slice(0, 90);
       scrivi('fcm', '');
       // Lascia traccia nel foglio per capire cosa non va.
-      api('registraFcm', {fcm: '', dispositivo: 'ERRORE push: ' + erroreFcm}).catch(function () {});
+      api('registraFcm', {errore: erroreFcm, dispositivo: dispositivo()}).catch(function () {});
     }).finally(disegna);
 }
 
@@ -458,8 +458,13 @@ function aggiornaConto() {
 }
 setInterval(aggiornaConto, 1000);
 function bannerPush() {
-  if (statoPush() !== 'da-attivare') return '';
-  return '<div class="banner"><span>Attiva le notifiche per sapere quando ' + esc(nome(altro())) + ' ti scrive.</span><button data-azione="push">Attiva</button></div>';
+  var s = statoPush(), P = (stato.dati && stato.dati.push) || {};
+  if (s === 'da-attivare') return '<div class="banner"><span>Attiva le notifiche per sapere quando ' + esc(nome(altro())) + ' ti scrive.</span><button data-azione="push">Attiva</button></div>';
+  if (s === 'attive' && (!leggi('fcm') || P[leggi('chi')] === false)) return '<div class="banner"><span>Il tuo telefono non è collegato alle notifiche.</span><button data-azione="push">Ricollega</button></div>';
+  if (s === 'negate') return '<div class="banner"><span>Notifiche bloccate: riattivale da Impostazioni → Notifiche → 🩷.</span></div>';
+  // Avviso se l'altra persona non riceverebbe le notifiche.
+  if (P[altro()] === false) return '<div class="banner"><span>' + esc(nome(altro())) + ' non riceve le notifiche: ' + (leggi('chi') === 'R' ? 'chiedile' : 'chiedigli') + ' di aprire 🩷 dalla schermata Home.</span></div>';
+  return '';
 }
 function scegliUmore() {
   var oggi = oggiYmd(), mio = lista('umore').filter(function (u) { return u.chi === leggi('chi') && u.data === oggi; })[0] || {};

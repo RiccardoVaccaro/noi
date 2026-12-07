@@ -1,7 +1,6 @@
 // Service worker di 🩷: rende l'app installabile, la fa partire anche offline e mostra le notifiche.
-importScripts('config.js?v=4');
-var CACHE = 'noi-v8';
-var FILE = ['./', 'index.html', 'config.js?v=4', 'app.js?v=8', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+var CACHE = 'noi-v9';
+var FILE = ['./', 'index.html', 'config.js?v=4', 'app.js?v=9', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', function (e) {
@@ -26,17 +25,25 @@ self.addEventListener('fetch', function (e) {
   }).catch(function () { return caches.match(e.request, {ignoreSearch: true}); }));
 });
 
-if (self.NOI && self.NOI.FIREBASE) {
-  importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
-  importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
-  firebase.initializeApp(self.NOI.FIREBASE);
-  firebase.messaging().onBackgroundMessage(function (p) {
-    var d = p.data || {};
-    return self.registration.showNotification(d.titolo || '🩷', {
-      body: d.testo || '', icon: 'icons/icon-192.png', badge: 'icons/favicon-32.png', data: {link: d.link || './'}
-    });
-  });
-}
+// Notifiche: le gestisco io, senza la libreria Firebase nel service worker.
+// Su iPhone ogni push DEVE mostrare una notifica, anche con l'app aperta: se no iOS
+// può revocare l'iscrizione e il collegamento diventa "UNREGISTERED" (era il problema di Federica).
+self.addEventListener('push', function (e) {
+  var p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (x) { try { p = {data: {testo: e.data.text()}}; } catch (y) {} }
+  var d = p.data || {}, n = p.notification || {};
+  var titolo = d.titolo || n.title || '🩷', testo = d.testo || n.body || '', link = d.link || './';
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(titolo, {
+      body: testo, icon: 'icons/icon-192.png', badge: 'icons/favicon-32.png',
+      tag: d.tag || ('n' + Date.now()), data: {link: link}
+    }),
+    // Se l'app è aperta, le dico di ricaricare i dati.
+    clients.matchAll({type: 'window', includeUncontrolled: true}).then(function (l) {
+      l.forEach(function (c) { c.postMessage({tipo: 'notifica', titolo: titolo, testo: testo}); });
+    }).catch(function () {})
+  ]));
+});
 
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
