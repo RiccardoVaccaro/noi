@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '2.0.3';
+var VERSIONE = '2.1';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -27,7 +27,8 @@ function ricarica() { if (leggi('token')) return api('stato').catch(function (e)
 function lista(k) { return (stato.dati && stato.dati[k]) || []; }
 /** Salvataggio generico: si vede subito, poi arriva la conferma dal server. */
 function salvaRecord(tabella, chiaveDati, rec, msg) {
-  var tmp = Object.assign({}, rec);
+  // Unisce ai dati che c'erano già, così un aggiornamento parziale (es. solo "fatto") non svuota gli altri campi.
+  var tmp = Object.assign({}, rec.id ? lista(chiaveDati).filter(function (x) { return x.id === rec.id; })[0] : null, rec);
   if (!tmp.id) { tmp.id = 'tmp' + Date.now(); tmp.creatoDa = leggi('chi'); tmp.chi = tmp.chi || leggi('chi'); }
   stato.dati[chiaveDati] = lista(chiaveDati).filter(function (x) { return x.id !== tmp.id; }).concat([tmp]);
   disegna();
@@ -312,6 +313,7 @@ function disegna() {
   collega();
   caricaImmagini();
   window.scrollTo(0, scrollY);
+  if (stato.scrollaOggi) { stato.scrollaOggi = false; var go = $('.giorno-viaggio.oggi'); if (go) go.scrollIntoView({block: 'start'}); window.scrollBy(0, -12); }
   if (focus === 'nuovaVoce' && $('#nuovaVoce')) $('#nuovaVoce').focus();
 }
 function vai(vista, sotto) {
@@ -385,6 +387,8 @@ function vHome() {
     h += '<div class="vuoto">Nessun incontro in calendario.<br><button class="link" data-azione="nuovoInsieme">+ Segna il prossimo</button></div>';
   }
   h += '</div>';
+
+  h += cardViaggio();
 
   // Foto del giorno e "un anno fa"
   h += fotoDelGiorno();
@@ -511,7 +515,11 @@ function vCalendario() {
     '<span><i class="pallino p-F"></i>Federica</span><span><i class="pallino p-altro"></i>Altro</span></div></div>';
   var l = eventiDel(stato.giornoSel);
   h += '<div class="scheda"><div class="etichetta">' + esc(dataBella(stato.giornoSel)) + '</div>' +
-    (l.length ? l.map(function (e) { return rigaEvento(e); }).join('') : '<div class="vuoto">Niente in programma.</div>') + '</div>';
+    (l.length ? l.map(function (e) { return rigaEvento(e); }).join('') : (tappeDelGiorno(stato.giornoSel).length ? '' : '<div class="vuoto">Niente in programma.</div>')) +
+    tappeDelGiorno(stato.giornoSel).map(function (t) {
+      return '<div class="riga" data-vai="insieme/viaggio:' + esc(t.viaggio) + '"><span class="icona-tappa">' + iconaTappa(t.tipo) + '</span><div class="cosa"><b><span class="ora-evento">' +
+        esc(t.ora) + '</span> ' + esc(t.titolo) + '</b><span class="tenue">Viaggio</span></div></div>';
+    }).join('') + '</div>';
   var pross = lista('eventi').filter(function (e) { return e.fine >= oggiYmd(); }).sort(function (a, b) { return orarioDi(a) - orarioDi(b); }).slice(0, 10);
   if (pross.length) h += '<div class="scheda"><div class="etichetta">Prossimi</div>' + pross.map(function (e) { return rigaEvento(e, true); }).join('') + '</div>';
   h += '<button class="piu" data-azione="nuovo">+</button>';
@@ -630,6 +638,8 @@ function vInsieme() {
   if (s === 'diario') return vDiario();
   if (s === 'desideri') return vDesideri();
   if (s === 'date') return vDate();
+  if (s === 'viaggi') return vViaggi();
+  if (s.indexOf('viaggio:') === 0) return vViaggio(trova('viaggi', s.slice(8)));
   var aperte = lista('liste').filter(function (x) { return !x.fatto; }).length;
   var bil = bilancio();
   var dateVicine = lista('date').map(prossimaData).filter(function (p) { return p && p.giorni <= 30; }).length;
@@ -638,6 +648,7 @@ function vInsieme() {
     ['spese', '💶', 'Spese', bil.testoBreve],
     ['diario', '📖', 'Diario', plur(lista('diario').length, 'ricordo', 'ricordi')],
     ['desideri', '✨', 'Desideri', plur(lista('desideri').filter(function (x) { return !x.fatto; }).length, 'idea', 'idee')],
+    ['viaggi', '✈️', 'Viaggi', (function () { var v = viaggioAttivo(); if (!v) return plur(lista('viaggi').length, 'viaggio', 'viaggi'); var f = fase(v); return v.titolo + (f.quando === 'durante' ? ' · in corso' : ' ' + traGiorni(f.giorni)); })()],
     ['date', '🎂', 'Date importanti', dateVicine ? plur(dateVicine, 'in arrivo', 'in arrivo') : plur(lista('date').length, 'data', 'date')]
   ];
   return testa('Insieme', 'Le vostre cose condivise') + '<div class="tessere">' + tessere.map(function (t) {
@@ -968,7 +979,7 @@ function collega() {
     var t = e.target, el;
     if ((el = t.closest('[data-azione]'))) {
       var az = el.dataset.azione;
-      if (az === 'indietro') vai(stato.vista);
+      if (az === 'indietro') { if (stato.sotto.indexOf('viaggio:') === 0 && lista('viaggi').length > 1) { stato.listaViaggi = true; vai('insieme', 'viaggi'); } else { stato.listaViaggi = false; stato.giornoViaggio = ''; vai(stato.vista); } }
       if (az === 'nuovo') moduloEvento();
       if (az === 'nuovoInsieme') moduloEvento({tipo: 'insieme', chi: 'E', inizio: ymd(new Date(Date.now() + 864e5))});
       if (az === 'push') attivaPush();
@@ -995,6 +1006,10 @@ function collega() {
       if (az === 'nuovoDesiderio') moduloDesiderio();
       if (az === 'nuovaData') moduloData();
       if (az === 'nuovoDoc') moduloDoc();
+      if (az === 'nuovoViaggio') moduloViaggio();
+      if (az === 'modificaViaggio') moduloViaggio(trova('viaggi', stato.viaggioId));
+      if (az === 'nuovaTappa') moduloTappa();
+      if (az === 'tuttiViaggi') { stato.listaViaggi = true; vai('insieme', 'viaggi'); }
       return;
     }
     if ((el = t.closest('[data-mese]'))) { stato.mese = new Date(stato.mese.getFullYear(), stato.mese.getMonth() + Number(el.dataset.mese), 1); disegna(); return; }
@@ -1030,7 +1045,12 @@ function collega() {
     if ((el = t.closest('[data-data]'))) { moduloData(trova('date', el.dataset.data)); return; }
     if ((el = t.closest('[data-doc]'))) { moduloDoc(trova('documenti', el.dataset.doc)); return; }
     if ((el = t.closest('[data-doc-suo]'))) { moduloDoc(trova('documenti', el.dataset.docSuo), true); return; }
-    if ((el = t.closest('[data-vai]'))) { var p2 = el.dataset.vai.split('/'); vai(p2[0], p2[1]); }
+    if ((el = t.closest('[data-scheda-viaggio]'))) { stato.schedaViaggio = el.dataset.schedaViaggio; disegna(); return; }
+    if ((el = t.closest('[data-giorno-viaggio]'))) { var gv = el.dataset.giornoViaggio; stato.giornoViaggio = stato.giornoViaggio === gv ? 'nessuno' : gv; disegna(); return; }
+    if ((el = t.closest('[data-spunta-tappa]'))) { var tp = trova('tappe', el.dataset.spuntaTappa); if (tp) salvaRecord('Tappe', 'tappe', {id: tp.id, fatto: !tp.fatto}, tp.fatto ? '' : 'Segnato come prenotato ✓'); return; }
+    if ((el = t.closest('[data-viaggio]'))) { stato.listaViaggi = false; vai('insieme', 'viaggio:' + el.dataset.viaggio); return; }
+    if ((el = t.closest('[data-tappa]'))) { moduloTappa(trova('tappe', el.dataset.tappa)); return; }
+    if ((el = t.closest('[data-vai]'))) { var p2 = el.dataset.vai.split('/'); if (p2[1] && p2[1].indexOf('viaggio:') === 0) stato.listaViaggi = false; vai(p2[0], p2[1]); }
   };
   // Doppio tocco su un pensiero dell'altro = cuore.
   app.ondblclick = function (e) {
@@ -1040,6 +1060,195 @@ function collega() {
   var nv = $('#nuovaVoce');
   if (nv) nv.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); aggiungiVoce(); } };
   aggiornaConto();
+}
+
+/* ---------- Viaggi ---------- */
+var TIPI_TAPPA = [['attivita', '📍 Visita'], ['pasto', '🍽️ Mangiare'], ['trasporto', '🚇 Spostamento'], ['volo', '✈️ Volo'], ['hotel', '🏨 Hotel'],
+  ['biglietto', '🎟️ Biglietto'], ['promemoria', '⏰ Promemoria'], ['giorno', '📅 Titolo del giorno']];
+function iconaTappa(t) { return (TIPI_TAPPA.filter(function (x) { return x[0] === t; })[0] || ['', '📍'])[1].split(' ')[0]; }
+function tappeDi(v) {
+  return lista('tappe').filter(function (t) { return t.viaggio === v.id; }).sort(function (a, b) {
+    return String(a.data).localeCompare(String(b.data)) || (a.tipo === 'giorno' ? -1 : b.tipo === 'giorno' ? 1 : 0) ||
+      String(a.ora || '99').localeCompare(String(b.ora || '99')) || (Number(a.ordine) || 0) - (Number(b.ordine) || 0);
+  });
+}
+function giorniViaggio(v) { var l = [], x = d(v.inizio); while (ymd(x) <= v.fine) { l.push(ymd(x)); x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1); } return l; }
+/** Dove siamo rispetto al viaggio: prima, durante (giorno n) o dopo. */
+function fase(v) {
+  var o = oggiYmd();
+  if (o < v.inizio) return {quando: 'prima', giorni: giorniTra(new Date(), d(v.inizio))};
+  if (o > v.fine) return {quando: 'dopo'};
+  return {quando: 'durante', n: giorniTra(d(v.inizio), new Date()) + 1, tot: giorniViaggio(v).length};
+}
+function daPrenotare(v) { return tappeDi(v).filter(function (t) { return t.stato === 'da-prenotare' && !t.fatto; }); }
+function viaggioAttivo() {
+  var o = oggiYmd();
+  return lista('viaggi').filter(function (v) { return v.fine >= o; }).sort(function (a, b) { return a.inizio < b.inizio ? -1 : 1; })[0];
+}
+function vViaggi() {
+  var l = lista('viaggi').slice().sort(function (a, b) { return a.inizio < b.inizio ? 1 : -1; });
+  if (l.length === 1 && !stato.listaViaggi) return vViaggio(l[0]);
+  var h = testa('Viaggi', 'I vostri viaggi insieme', true);
+  if (!l.length) h += '<div class="scheda vuoto">Nessun viaggio ancora. Tocca + per crearne uno.</div>';
+  l.forEach(function (v) {
+    var f = fase(v);
+    h += '<div class="scheda viaggio-card" data-viaggio="' + esc(v.id) + '"><div class="riga"><span style="font-size:30px">' + esc(v.emoji || '✈️') + '</span><div class="cosa"><b>' +
+      esc(v.titolo) + '</b><span class="tenue">' + esc(dataCorta(v.inizio)) + ' – ' + esc(dataCorta(v.fine)) + '</span></div><span class="stato-doc ' +
+      (f.quando === 'dopo' ? 'ok">fatto' : f.quando === 'durante' ? 'presto">in corso' : 'presto">' + esc(traGiorni(f.giorni))) + '</span></div></div>';
+  });
+  return h + '<button class="piu" data-azione="nuovoViaggio">+</button>';
+}
+function vViaggio(v) {
+  if (!v) return vViaggi();
+  stato.viaggioId = v.id;
+  var f = fase(v), tutte = tappeDi(v), scheda = stato.schedaViaggio || 'programma', dp = daPrenotare(v);
+  var h = testa(esc(v.titolo), esc(dataCorta(v.inizio)) + ' – ' + esc(dataCorta(v.fine)), true);
+  h += '<div class="scheda eroe viaggio-eroe"><div class="etichetta">' + esc(v.luogo || v.titolo) + '</div><div style="font-size:44px;line-height:1.1">' + esc(v.emoji || '✈️') + '</div>' +
+    '<div class="giorni">' + (f.quando === 'prima' ? (f.giorni === 1 ? 'Si parte domani!' : 'Si parte ' + esc(traGiorni(f.giorni))) :
+      f.quando === 'durante' ? 'Giorno ' + f.n + ' di ' + f.tot : 'Viaggio concluso 🩷') + '</div>' +
+    '<div class="dettaglio">' + plur(giorniViaggio(v).length - 1, 'notte', 'notti') + (dp.length ? ' · ' + plur(dp.length, 'cosa da prenotare', 'cose da prenotare') : ' · tutto prenotato ✓') + '</div>' +
+    (f.quando === 'prima' ? '<div class="conto" id="conto" data-a="' + d(v.inizio).getTime() + '"></div>' : '') + '</div>';
+  var schede = [['programma', '🗓️ Programma'], ['prenotazioni', '🎟️ Prenotazioni'], ['dafare', '✅ Da prenotare' + (dp.length ? ' (' + dp.length + ')' : '')], ['info', 'ℹ️ Info']];
+  h += '<div class="chips">' + schede.map(function (s) { return '<button data-scheda-viaggio="' + s[0] + '" class="' + (s[0] === scheda ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>';
+  if (scheda === 'programma') {
+    if (f.quando === 'durante' && !stato.giornoViaggio && stato.scrollatoViaggio !== v.id) { stato.scrollatoViaggio = v.id; stato.scrollaOggi = true; }
+    var aperto = stato.giornoViaggio || (f.quando === 'durante' ? oggiYmd() : v.inizio);
+    giorniViaggio(v).forEach(function (g) {
+      var delGiorno = tutte.filter(function (t) { return t.data === g; }), tit = delGiorno.filter(function (t) { return t.tipo === 'giorno'; })[0];
+      var voci = delGiorno.filter(function (t) { return t.tipo !== 'giorno'; }), open = g === aperto, oggi = g === oggiYmd();
+      h += '<div class="scheda giorno-viaggio' + (oggi ? ' oggi' : '') + '"><button class="testa-giorno" data-giorno-viaggio="' + g + '"><div><div class="etichetta">' +
+        esc(dataBella(g)) + (oggi ? ' · oggi' : '') + '</div><div class="titoloScheda">' + esc(tit ? tit.titolo : 'Giorno libero') + '</div></div><span class="freccina">' + (open ? '▾' : '▸') + '</span></button>';
+      if (open) {
+        if (tit && tit.dettagli) h += '<div class="intro-giorno" data-tappa="' + esc(tit.id) + '">' + testoRicco(tit.dettagli) + '</div>';
+        h += voci.length ? voci.map(function (t) { return rigaTappa(t); }).join('') : '<div class="vuoto">Niente in programma: tocca + per aggiungere.</div>';
+      } else if (voci.length) h += '<div class="tenue">' + plur(voci.length, 'tappa', 'tappe') + '</div>';
+      h += '</div>';
+    });
+  } else if (scheda === 'prenotazioni') {
+    var pren = tutte.filter(function (t) { return t.stato === 'prenotato' || (t.stato === 'da-prenotare' && t.fatto); });
+    h += '<div class="scheda">' + (pren.length ? pren.map(function (t) { return rigaTappa(t, true); }).join('') : '<div class="vuoto">Nessuna prenotazione.</div>') + '</div>';
+    h += '<div class="tenue centro" style="padding:0 10px 10px">Tieni premuto su un codice per copiarlo.</div>';
+  } else if (scheda === 'dafare') {
+    var tutteDp = tutte.filter(function (t) { return t.stato === 'da-prenotare'; });
+    h += '<div class="scheda">' + (tutteDp.length ? tutteDp.map(function (t) {
+      return '<div class="voceLista' + (t.fatto ? ' fatta' : '') + '"><button class="spunta' + (t.fatto ? ' on' : '') + '" data-spunta-tappa="' + esc(t.id) + '">' + (t.fatto ? '✓' : '') + '</button>' +
+        '<div class="cosa" data-tappa="' + esc(t.id) + '"><b>' + esc(t.titolo) + '</b><div class="chi">' + esc(dataBella(t.data)) + (t.ora ? ' alle ' + esc(t.ora) : '') + '</div>' +
+        (t.dettagli ? '<div class="tenue">' + testoRicco(t.dettagli) + '</div>' : '') + '</div></div>';
+    }).join('') : '<div class="vuoto">Niente da prenotare.</div>') + '</div>';
+  } else {
+    h += '<div class="scheda testo-info">' + (v.note ? testoRicco(v.note) : '<div class="vuoto">Nessuna nota.</div>') + '</div>' +
+      '<div class="centro"><button class="mini-bottone" data-azione="modificaViaggio">Modifica viaggio e note</button></div>';
+  }
+  if (lista('viaggi').length > 1) h += '<div class="centro" style="margin-top:8px"><button class="link" data-azione="tuttiViaggi">Tutti i viaggi</button></div>';
+  return h + '<button class="piu" data-azione="nuovaTappa">+</button>';
+}
+function rigaTappa(t, conData) {
+  var badge = t.stato === 'prenotato' || (t.stato === 'da-prenotare' && t.fatto) ? '<span class="stato-doc ok">prenotato</span>' :
+    t.stato === 'da-prenotare' ? '<span class="stato-doc presto">da prenotare</span>' : '';
+  return '<div class="riga tappa" data-tappa="' + esc(t.id) + '"><span class="icona-tappa">' + iconaTappa(t.tipo) + '</span><div class="cosa"><b class="a-capo">' +
+    (t.ora ? '<span class="ora-evento">' + esc(t.ora) + '</span> ' : '') + esc(t.titolo) + '</b>' +
+    (conData ? '<span class="tenue">' + esc(dataBella(t.data)) + '</span>' : '') +
+    (t.dettagli ? '<div class="tenue dettagli-tappa">' + testoRicco(t.dettagli) + '</div>' : '') + '</div>' + badge + '</div>';
+}
+/** Testo con a capo, "## titolo" e "- punto", link cliccabili. */
+function testoRicco(s) {
+  var out = '', inLista = false;
+  String(s || '').split('\n').forEach(function (r) {
+    var l = r.trim();
+    if (/^- /.test(l)) { if (!inLista) { out += '<ul>'; inLista = true; } out += '<li>' + linkifica(esc(l.slice(2))) + '</li>'; return; }
+    if (inLista) { out += '</ul>'; inLista = false; }
+    if (/^## /.test(l)) out += '<h4>' + esc(l.slice(3)) + '</h4>';
+    else if (l) out += '<p>' + linkifica(esc(l)) + '</p>';
+  });
+  return out + (inLista ? '</ul>' : '');
+}
+function linkifica(s) { return s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">link ↗</a>'); }
+function moduloTappa(t) {
+  var v = trova('viaggi', stato.viaggioId); if (!v) return;
+  t = t || {data: (stato.giornoViaggio && stato.giornoViaggio !== 'nessuno' ? stato.giornoViaggio : '') || (fase(v).quando === 'durante' ? oggiYmd() : v.inizio), tipo: 'attivita', stato: ''};
+  var e = Object.assign({}, t);
+  apriFoglio('<h3>' + (t.id ? 'Modifica' : 'Aggiungi al programma') + '</h3>' +
+    '<label>Tipo</label><div class="chips" id="taTipo">' + TIPI_TAPPA.map(function (x) { return '<button data-tipo="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    '<label>Cosa</label><input class="campo" id="taTitolo" maxlength="200" value="' + esc(e.titolo || '') + '" placeholder="es. Louvre, cena da Chartier">' +
+    '<div class="due"><div><label>Giorno</label><input class="campo" type="date" id="taData" min="' + esc(v.inizio) + '" max="' + esc(v.fine) + '" value="' + esc(e.data) + '"></div>' +
+    '<div><label>Ora</label><input class="campo" type="time" id="taOra" value="' + esc(e.ora || '') + '"></div></div>' +
+    '<label>Dettagli</label><textarea class="campo" id="taDettagli" rows="4" maxlength="3000" style="resize:vertical" placeholder="Indirizzo, codici, consigli…">' + esc(e.dettagli || '') + '</textarea>' +
+    '<label>Prenotazione</label><div class="chips" id="taStato"><button data-stato="">Non serve</button><button data-stato="da-prenotare">Da prenotare</button><button data-stato="prenotato">Prenotato</button></div>' +
+    '<button class="bottone" id="taSalva" style="max-width:none;margin-top:16px">Salva</button>' +
+    (t.id ? '<button class="bottone secondario" id="taElimina" style="max-width:none">Elimina</button>' : ''));
+  function ev() {
+    document.querySelectorAll('#taTipo button').forEach(function (b) { b.classList.toggle('on', b.dataset.tipo === e.tipo); });
+    document.querySelectorAll('#taStato button').forEach(function (b) { b.classList.toggle('on', b.dataset.stato === (e.stato || '')); });
+  }
+  ev();
+  $('#taTipo').onclick = function (y) { var b = y.target.closest('button'); if (b) { e.tipo = b.dataset.tipo; ev(); } };
+  $('#taStato').onclick = function (y) { var b = y.target.closest('button'); if (b) { e.stato = b.dataset.stato; ev(); } };
+  $('#taSalva').onclick = function () {
+    var tit = $('#taTitolo').value.trim(), dt = $('#taData').value;
+    if (!tit || !dt) { avviso('Servono cosa e giorno'); return; }
+    var rec = {viaggio: v.id, tipo: e.tipo, titolo: tit, data: dt, ora: $('#taOra').value, dettagli: $('#taDettagli').value.trim(), stato: e.stato || '',
+      fatto: e.stato === 'prenotato' ? false : !!t.fatto};
+    if (t.id) rec.id = t.id;
+    stato.giornoViaggio = dt;
+    chiudiFoglio(); salvaRecord('Tappe', 'tappe', rec, 'Salvato ✈️');
+  };
+  if (t.id) $('#taElimina').onclick = function () { if (confirm('Eliminare dal programma?')) { chiudiFoglio(); eliminaRecord('Tappe', 'tappe', t.id); } };
+}
+function moduloViaggio(v) {
+  v = v || {emoji: '✈️', inizio: '', fine: ''};
+  apriFoglio('<h3>' + (v.id ? 'Modifica viaggio' : 'Nuovo viaggio') + '</h3>' +
+    '<div class="due"><div style="flex:0 0 70px"><label>Icona</label><input class="campo" id="viEmoji" maxlength="4" value="' + esc(v.emoji || '✈️') + '" style="text-align:center"></div>' +
+    '<div><label>Titolo</label><input class="campo" id="viTitolo" maxlength="120" value="' + esc(v.titolo || '') + '" placeholder="es. Parigi"></div></div>' +
+    '<label>Dove</label><input class="campo" id="viLuogo" maxlength="120" value="' + esc(v.luogo || '') + '" placeholder="es. Parigi, Francia">' +
+    '<div class="due"><div><label>Partenza</label><input class="campo" type="date" id="viInizio" value="' + esc(v.inizio) + '"></div>' +
+    '<div><label>Ritorno</label><input class="campo" type="date" id="viFine" value="' + esc(v.fine) + '"></div></div>' +
+    '<label>Note e info utili</label><textarea class="campo" id="viNote" rows="8" maxlength="20000" style="resize:vertical" placeholder="Trasporti, consigli, numeri utili… (## per un titolo, - per un elenco)">' + esc(v.note || '') + '</textarea>' +
+    (v.id ? '' : '<label class="interruttore">Segna i giorni in calendario come insieme <input type="checkbox" id="viCal" checked></label>') +
+    '<button class="bottone" id="viSalva" style="max-width:none;margin-top:16px">Salva</button>' +
+    (v.id ? '<button class="bottone secondario" id="viElimina" style="max-width:none">Elimina viaggio</button>' : ''));
+  $('#viSalva').onclick = function () {
+    var rec = {titolo: $('#viTitolo').value.trim(), luogo: $('#viLuogo').value.trim(), inizio: $('#viInizio').value, fine: $('#viFine').value,
+      emoji: $('#viEmoji').value.trim() || '✈️', note: $('#viNote').value};
+    if (!rec.titolo || !rec.inizio || !rec.fine || rec.fine < rec.inizio) { avviso('Servono titolo e date valide'); return; }
+    if (v.id) rec.id = v.id;
+    var cal = !v.id && $('#viCal') && $('#viCal').checked;
+    chiudiFoglio();
+    salvaRecord('Viaggi', 'viaggi', rec, 'Viaggio salvato ✈️').then(function (r) {
+      if (r && r.id && !v.id) { stato.viaggioId = r.id; vai('insieme', 'viaggio:' + r.id); }
+      if (cal) api('salvaEvento', {evento: {tipo: 'insieme', chi: 'E', inizio: rec.inizio, fine: rec.fine, titolo: rec.emoji + ' ' + rec.titolo, categoria: 'Viaggio'}});
+    });
+  };
+  if (v.id) $('#viElimina').onclick = function () {
+    if (confirm('Eliminare il viaggio e tutto il suo programma?')) { chiudiFoglio(); eliminaRecord('Viaggi', 'viaggi', v.id); vai('insieme', 'viaggi'); }
+  };
+}
+/** Card della Home: il viaggio in corso (con il programma di oggi) o il prossimo. */
+function cardViaggio() {
+  var v = viaggioAttivo(); if (!v) return '';
+  var f = fase(v);
+  if (f.quando === 'prima' && f.giorni > 60) return '';
+  var h = '<div class="scheda" data-vai="insieme/viaggio:' + esc(v.id) + '"><div class="etichetta">' + esc(v.emoji || '✈️') + ' ' + esc(v.titolo) + '</div>';
+  if (f.quando === 'prima') {
+    var dp = daPrenotare(v);
+    h += '<div class="titoloScheda">' + (f.giorni === 1 ? 'Si parte domani!' : 'Si parte ' + esc(traGiorni(f.giorni))) + '</div><div class="tenue">' + esc(dataBella(v.inizio)) +
+      (dp.length ? ' · ' + plur(dp.length, 'cosa da prenotare', 'cose da prenotare') : ' · tutto prenotato ✓') + '</div>';
+    var primo = tappeDi(v).filter(function (t) { return t.tipo === 'volo'; })[0];
+    if (f.giorni <= 2 && primo) h += '<div class="tenue" style="margin-top:6px">' + iconaTappa(primo.tipo) + ' ' + esc(primo.titolo) + (primo.ora ? ' alle ' + esc(primo.ora) : '') + '</div>';
+  } else {
+    var oggi = tappeDi(v).filter(function (t) { return t.data === oggiYmd(); }), tit = oggi.filter(function (t) { return t.tipo === 'giorno'; })[0];
+    h += '<div class="titoloScheda">Giorno ' + f.n + ' di ' + f.tot + (tit ? ' · ' + esc(tit.titolo) : '') + '</div>';
+    var ora = new Date(), hh = String(ora.getHours()).padStart(2, '0') + ':' + String(ora.getMinutes()).padStart(2, '0');
+    var prossime = oggi.filter(function (t) { return t.tipo !== 'giorno' && (!t.ora || t.ora >= hh); }).slice(0, 4);
+    h += prossime.length ? prossime.map(function (t) {
+      return '<div class="riga"><span class="icona-tappa">' + iconaTappa(t.tipo) + '</span><div class="cosa"><b>' + (t.ora ? '<span class="ora-evento">' + esc(t.ora) + '</span> ' : '') + esc(t.titolo) + '</b></div></div>';
+    }).join('') : '<div class="tenue">Programma di oggi finito. Buona serata 🩷</div>';
+  }
+  return h + '</div>';
+}
+/** Le tappe dei viaggi di un giorno, per il calendario. */
+function tappeDelGiorno(g) {
+  return lista('tappe').filter(function (t) { return t.data === g && t.tipo !== 'giorno' && t.ora; })
+    .sort(function (a, b) { return String(a.ora).localeCompare(String(b.ora)); });
 }
 
 /* ---------- foglio dal basso ---------- */
