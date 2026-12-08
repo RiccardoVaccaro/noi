@@ -23,7 +23,7 @@ function api(azione, dati) {
     });
 }
 function aggiornaDati(d) { stato.dati = d; scrivi('dati', JSON.stringify(d)); disegna(); }
-function ricarica() { if (leggi('token')) return api('stato').catch(function (e) { if (navigator.onLine) avviso(e.message); }); }
+function ricarica(fresco) { if (leggi('token')) return api('stato', fresco ? {fresco: true} : null).catch(function (e) { if (navigator.onLine) avviso(e.message); }); }
 function lista(k) { return (stato.dati && stato.dati[k]) || []; }
 /** Salvataggio generico: si vede subito, poi arriva la conferma dal server. */
 function salvaRecord(tabella, chiaveDati, rec, msg) {
@@ -1076,7 +1076,7 @@ function collega() {
       if (az === 'prova') api('provaNotifica').then(function () { avviso('Notifica inviata'); }).catch(function (x) { avviso(x.message); });
       if (az === 'faceId') attivaFaceId().catch(function () { avviso('Face ID non attivato'); });
       if (az === 'togliFaceId') { scrivi('faceid', ''); avviso('Face ID disattivato'); disegna(); }
-      if (az === 'aggiorna') ricarica().then(function () { avviso('Aggiornato'); });
+      if (az === 'aggiorna') ricarica(true).then(function () { avviso('Aggiornato'); });
       if (az === 'mostraCal') { scrivi('nascondiCal', leggi('nascondiCal') ? '' : '1'); disegna(); }
       if (az === 'collegaCal') moduloCalendario();
       if (az === 'aggiornaCal') { avviso('Aggiorno il calendario…'); api('aggiornaCalendario').then(function () { avviso('Calendario aggiornato'); }).catch(function (x) { avviso(x.message); }); }
