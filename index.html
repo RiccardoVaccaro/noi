@@ -13,7 +13,17 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <style>
 :root {
   --rosa: #E8789C; --rosa-scuro: #D6567F; --rosa-chiaro: #FCE4EC; --rosa-tenue: #FFF0F3;
@@ -260,6 +270,54 @@ header.testa .sx { display: flex; align-items: center; min-width: 0; }
 .viaggio-eroe .giorni { font-size: 22px; margin-top: 6px; }
 .viaggio-card { cursor: pointer; }
 .due > div { min-width: 0; }
+
+/* ---------- 3.0 ---------- */
+.eroe .cambiaFoto { position: absolute; top: 10px; right: 10px; z-index: 2; border: 0; width: 36px; height: 36px; border-radius: 99px; background: rgba(255,255,255,.25); font-size: 17px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.eroe > *:not(.sfondo):not(.cambiaFoto) { position: relative; z-index: 1; }
+.eroe.confoto { padding-top: 120px; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+.eroe .sfondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.eroe.confoto { background: #6b3a4a; }
+.eroe.confoto::before { display: none; }
+.eroe.confoto::after { content: ''; inset: 0; font-size: 0; opacity: 1; transform: none; background: linear-gradient(180deg, rgba(0,0,0,0) 25%, rgba(60,20,35,.72) 100%); z-index: 0; }
+.meteo { display: flex; align-items: center; justify-content: space-around; gap: 10px; padding: 14px 12px; }
+.meteo > div { display: flex; align-items: center; gap: 8px; }
+.meteo .em { font-size: 30px; line-height: 1; }
+.meteo b { font-size: 22px; font-weight: 800; }
+.meteo small { font-size: 12px; color: var(--tenue); line-height: 1.3; }
+.meteo > i { width: 1px; align-self: stretch; background: var(--linea); }
+.domanda .testoDomanda { font-size: 18px; font-weight: 700; line-height: 1.35; margin: 6px 0 10px; }
+.risposte { display: grid; gap: 8px; }
+.risposte > div { background: var(--rosa-tenue); border-radius: 14px; padding: 10px 12px; font-size: 15px; white-space: pre-wrap; }
+.risposte small { display: block; font-size: 12px; font-weight: 700; color: var(--rosa-scuro); margin-bottom: 2px; }
+.lettera-nuova, .lettera-chiusa { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.lettera-nuova > span, .lettera-chiusa > span { font-size: 34px; }
+.lettera-nuova { background: linear-gradient(135deg, #FFF0F5, #FCE4EC); border: 2px dashed var(--rosa); animation: pulsa 2.4s ease-in-out infinite; }
+@keyframes pulsa { 50% { transform: scale(1.015); } }
+.carta-lettera { background: #FFFDF8; color: #3B2A30; border-radius: 16px; padding: 18px 18px 22px; box-shadow: inset 0 0 0 1px #F1DDE2; background-image: repeating-linear-gradient(transparent 0 29px, #F6E3E8 29px 30px); }
+.carta-lettera h3 { margin: 6px 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; }
+.testo-lettera { font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 30px; margin-top: 8px; }
+.barra-cat { position: relative; display: flex; justify-content: space-between; padding: 8px 10px; margin-top: 6px; border-radius: 10px; overflow: hidden; font-size: 14px; }
+.barra-cat > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--rosa-chiaro); z-index: 0; border-radius: 10px; }
+.barra-cat > span, .barra-cat > b { position: relative; z-index: 1; }
+.liberi { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.liberi span { flex: none; min-width: 64px; text-align: center; background: #E3F4E8; color: #2E7D4F; border-radius: 14px; padding: 8px 6px; font-size: 12px; font-weight: 600; }
+.liberi b { display: block; font-size: 22px; font-weight: 800; }
+.giorno.libero { box-shadow: inset 0 0 0 2px #7CC79A; }
+.p-libero { background: #7CC79A; }
+.foglio label.bottone { color: #fff; font-size: 17px; font-weight: 650; margin: 6px 0 0; padding: 15px; cursor: pointer; }
+.griglia-foto { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.griglia-foto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--rosa-tenue); cursor: pointer; }
+.cuori { position: fixed; inset: 0; pointer-events: none; z-index: 120; overflow: hidden; }
+.cuori span { position: absolute; bottom: -40px; animation: sale 2.6s ease-out forwards; opacity: 0; }
+@keyframes sale { 0% { transform: translate(0,0) scale(.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--x), -105vh) scale(1.15); opacity: 0; } }
+.tira { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: 50%; z-index: 90; font-size: 26px; transform: translate(-50%, 0); opacity: 0; pointer-events: none; }
+.tira.gira { transform: translate(-50%, 60px) !important; opacity: 1 !important; animation: giraCuore .9s linear infinite; }
+@keyframes giraCuore { to { transform: translate(-50%, 60px) rotate(360deg); } }
+@media (prefers-color-scheme: dark) {
+  .lettera-nuova { background: linear-gradient(135deg, #3A2430, #4A2A36); }
+  .liberi span { background: #1F3A2A; color: #8FD6A8; }
+}
+@media (prefers-reduced-motion: reduce) { .lettera-nuova, .tira.gira { animation: none; } }
 </style>
 </head>
 <body>
@@ -307,6 +365,6 @@ header.testa .sx { display: flex; align-items: center; min-width: 0; }
 <script src="config.js?v=4"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

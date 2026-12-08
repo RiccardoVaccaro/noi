@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '2.2';
+var VERSIONE = '3.0';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -164,7 +164,7 @@ var swPronto = 'serviceWorker' in navigator
 swPronto.catch(function () {});
 // Il service worker mostra sempre la notifica; se l'app è aperta aggiorno anche i dati.
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
-  if (e.data && e.data.tipo === 'notifica') ricarica();
+  if (e.data && e.data.tipo === 'notifica') { ricarica(); if (/🩷|💌|💬/.test((e.data.titolo || '') + (e.data.testo || ''))) cuori(); }
 });
 function pushSupportate() {
   try { return !!(NOI.FIREBASE && 'Notification' in window && 'PushManager' in window && firebase.messaging.isSupported()); } catch (e) { return false; }
@@ -312,6 +312,7 @@ function disegna() {
   if (bozza !== null && $('#bozza')) $('#bozza').value = bozza;
   collega();
   caricaImmagini();
+  if (stato.vista === 'home') caricaMeteo();
   window.scrollTo(0, scrollY);
   if (stato.scrollaOggi) { stato.scrollaOggi = false; var go = $('.giorno-viaggio.oggi'); if (go) go.scrollIntoView({block: 'start'}); window.scrollBy(0, -12); }
   if (focus === 'nuovaVoce' && $('#nuovaVoce')) $('#nuovaVoce').focus();
@@ -366,11 +367,16 @@ function vHome() {
 
   var h = '<header class="testa"><div><div class="sotto">' + esc(dataBella(oggiS)) + '</div><h2>Ciao ' + esc(nomeMio()) + '</h2></div></header>';
   h += bannerPush();
-  h += '<div class="scheda eroe"><div class="etichetta">Insieme da</div><div class="numero">' + giorni.toLocaleString('it-IT') +
+  var fh = stato.dati.fotoHome || '';
+  h += '<div class="scheda eroe' + (fh ? ' confoto' : '') + '">' + (fh ? '<img class="sfondo" data-foto="' + esc(fh) + '" alt="">' : '') +
+    '<button class="cambiaFoto" data-azione="fotoHome" aria-label="Cambia foto">📷</button><div class="etichetta">Insieme da</div><div class="numero">' + giorni.toLocaleString('it-IT') +
     '</div><div class="giorni">giorni 🩷</div><div class="dettaglio">' + esc(parti.join(', ').replace(/, ([^,]*)$/, ' e $1')) +
     '<br>' + (traPm === 0 ? 'Oggi è il ' + anniv + '! 🎉' : anniv + ' ' + traGiorni(traPm)) + '</div></div>';
 
   h += '<button class="penso" data-azione="penso">🩷 Penso a te</button>';
+  h += cardLettere();
+  h += '<div id="meteo">' + htmlMeteo() + '</div>';
+  h += cardDomanda();
 
   // Umore di oggi
   var um = {}; lista('umore').forEach(function (u) { if (u.data === oggiS) um[u.chi] = u; });
@@ -399,6 +405,7 @@ function vHome() {
   h += '</div>';
 
   h += cardViaggio();
+  h += cardLiberi();
 
   // Foto del giorno e "un anno fa"
   h += fotoDelGiorno();
@@ -496,6 +503,7 @@ function scegliUmore() {
   };
 }
 function pensoATe(btn) {
+  cuori();
   btn.classList.remove('via'); void btn.offsetWidth; btn.classList.add('via');
   var r = btn.getBoundingClientRect();
   for (var i = 0; i < 6; i++) (function (i) {
@@ -521,14 +529,16 @@ function vCalendario() {
     var x = new Date(inizio.getFullYear(), inizio.getMonth(), inizio.getDate() + i), s = ymd(x);
     if (i === 35 && x.getMonth() !== m.getMonth()) break;
     var ev = eventiDel(s), ins = ev.some(function (e) { return e.tipo === 'insieme'; });
-    var cl = 'giorno' + (x.getMonth() !== m.getMonth() ? ' fuori' : '') + (s === oggiYmd() ? ' oggi' : '') + (ins ? ' insieme' : '') + (s === stato.giornoSel ? ' sel' : '');
+    var cl = 'giorno' + (x.getMonth() !== m.getMonth() ? ' fuori' : '') + (s === oggiYmd() ? ' oggi' : '') + (ins ? ' insieme' : '') + (s === stato.giornoSel ? ' sel' : '') +
+      (!ins && giornoLibero(s) ? ' libero' : '');
     var punti = ev.filter(function (e) { return e.tipo !== 'insieme'; }).slice(0, 3).map(function (e) {
       return '<i class="' + classeEvento(e) + '"></i>'; }).join('');
     h += '<button class="' + cl + '" data-giorno="' + s + '">' + x.getDate() + '<span class="punti">' + punti + '</span></button>';
   }
   h += '</div><div class="legenda"><span><i class="pallino p-insieme"></i>Insieme</span><span><i class="pallino p-R"></i>Riccardo</span>' +
     '<span><i class="pallino p-F"></i>Federica</span><span><i class="pallino p-altro"></i>Altro</span>' +
-    (lista('esterni').length || calCollegato() ? '<span><i class="pallino p-' + leggi('chi') + ' est"></i>Calendari personali</span>' : '') + '</div>' +
+    (lista('esterni').length || calCollegato() ? '<span><i class="pallino p-' + leggi('chi') + ' est"></i>Calendari personali</span>' : '') +
+    (calCollegato() ? '<span><i class="pallino p-libero"></i>Liberi tutti e due</span>' : '') + '</div>' +
     (calCollegato() ? '<div class="centro" style="margin-top:8px"><button class="link" data-azione="mostraCal">' + (leggi('nascondiCal') ? 'Mostra' : 'Nascondi') + ' i calendari personali</button></div>' : '') + '</div>';
   var l = eventiDel(stato.giornoSel);
   h += '<div class="scheda"><div class="etichetta">' + esc(dataBella(stato.giornoSel)) + '</div>' +
@@ -655,6 +665,8 @@ function vInsieme() {
   if (s === 'diario') return vDiario();
   if (s === 'desideri') return vDesideri();
   if (s === 'date') return vDate();
+  if (s === 'lettere') return vLettere();
+  if (s === 'domande') return vDomande();
   if (s === 'viaggi') return vViaggi();
   if (s.indexOf('viaggio:') === 0) return vViaggio(trova('viaggi', s.slice(8)));
   var aperte = lista('liste').filter(function (x) { return !x.fatto; }).length;
@@ -666,7 +678,9 @@ function vInsieme() {
     ['diario', '📖', 'Diario', plur(lista('diario').length, 'ricordo', 'ricordi')],
     ['desideri', '✨', 'Desideri', plur(lista('desideri').filter(function (x) { return !x.fatto; }).length, 'idea', 'idee')],
     ['viaggi', '✈️', 'Viaggi', (function () { var v = viaggioAttivo(); if (!v) return plur(lista('viaggi').length, 'viaggio', 'viaggi'); var f = fase(v); return v.titolo + (f.quando === 'durante' ? ' · in corso' : ' ' + traGiorni(f.giorni)); })()],
-    ['date', '🎂', 'Date importanti', dateVicine ? plur(dateVicine, 'in arrivo', 'in arrivo') : plur(lista('date').length, 'data', 'date')]
+    ['date', '🎂', 'Date importanti', dateVicine ? plur(dateVicine, 'in arrivo', 'in arrivo') : plur(lista('date').length, 'data', 'date')],
+    ['lettere', '💌', 'Lettere', (function () { var n = lettereDaLeggere().length; return n ? plur(n, 'da leggere', 'da leggere') : plur(lista('lettere').length, 'lettera', 'lettere'); })()],
+    ['domande', '💬', 'Domande', plur(((stato.dati.domande || {}).storico || []).length, 'risposta insieme', 'risposte insieme')]
   ];
   return testa('Insieme', 'Le vostre cose condivise') + '<div class="tessere">' + tessere.map(function (t) {
     return '<button class="tessera" data-vai="insieme/' + t[0] + '"><i>' + t[1] + '</i><b>' + t[2] + '</b><span>' + esc(t[3]) + '</span></button>';
@@ -727,6 +741,12 @@ function vSpese() {
   var h = testa('Spese', '', true);
   h += '<div class="scheda saldo"><div class="etichetta">Saldo</div><b>' + esc(bil.testo) + '</b><div class="tenue">Questo mese avete speso ' + euro(delMese) + '</div>' +
     (Math.abs(bil.saldo) >= 0.01 ? '<button class="mini-bottone" style="margin-top:12px" data-azione="salda">Segna come saldato</button>' : '') + '</div>';
+  h += riepilogoCategorie(mese);
+  h += '<div class="scheda"><div class="etichetta">Ogni mese</div>' + (lista('ricorrenti').length ? lista('ricorrenti').map(function (r) {
+    return '<div class="riga" data-ricorrente="' + esc(r.id) + '"><span style="font-size:20px">🔁</span><div class="cosa"><b>' + esc(r.descrizione) + '</b><span class="tenue">il ' +
+      esc(r.giorno || 1) + ' di ogni mese · pagata da ' + esc(nome(r.pagatoDa)) + (r.attiva ? '' : ' · in pausa') + '</span></div><span class="importo">' + euro(r.importo) + '</span></div>';
+  }).join('') : '<div class="vuoto">Per esempio l\'affitto: la aggiungo da sola alle spese ogni mese.</div>') +
+    '<button class="bottone secondario" data-azione="nuovaRicorrente" style="max-width:none">+ Spesa che si ripete</button></div>';
   var ord = lista('spese').slice().sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : String(b.aggiornato).localeCompare(String(a.aggiornato)); });
   var gruppo = '';
   h += '<div class="scheda">';
@@ -840,6 +860,7 @@ function vDesideri() {
   var h = testa('Desideri', 'Cose da fare insieme', true);
   h += '<div class="chips"><button data-filtro="" class="' + (!f ? 'on' : '') + '">Tutti</button>' + TIPI_DESIDERI.map(function (t) {
     return '<button data-filtro="' + t[0] + '" class="' + (f === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  if (l.filter(function (x) { return !x.fatto; }).length > 1) h += '<button class="bottone secondario" data-azione="estrai" style="max-width:none;margin:0 0 14px">🎲 Non sappiamo decidere: estrai a caso</button>';
   h += '<div class="scheda">' + (l.length ? l.map(function (x) {
     var tipo = (TIPI_DESIDERI.filter(function (t) { return t[0] === x.tipo; })[0] || ['', '✨'])[1].split(' ')[0];
     return '<div class="voceLista' + (x.fatto ? ' fatta' : '') + '"><button class="spunta' + (x.fatto ? ' on' : '') + '" data-spunta-des="' + esc(x.id) + '">' + (x.fatto ? '✓' : '') + '</button>' +
@@ -921,6 +942,272 @@ function badgeScadenza(s) {
   if (g <= 60) return '<span class="stato-doc presto">' + (g === 0 ? 'oggi' : g + ' gg') + '</span>';
   return '<span class="stato-doc ok">valido</span>';
 }
+/* ================= novità 3.0 ================= */
+
+/* ---------- cuori animati ---------- */
+function cuori() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var box = document.createElement('div'); box.className = 'cuori';
+  for (var i = 0; i < 16; i++) {
+    var c = document.createElement('span');
+    c.textContent = ['🩷', '💗', '💕', '❤️'][i % 4];
+    c.style.left = (5 + Math.random() * 90) + '%';
+    c.style.animationDelay = (Math.random() * 0.6) + 's';
+    c.style.fontSize = (18 + Math.random() * 18) + 'px';
+    c.style.setProperty('--x', (Math.random() * 80 - 40) + 'px');
+    box.appendChild(c);
+  }
+  document.body.appendChild(box);
+  setTimeout(function () { box.remove(); }, 3200);
+}
+
+/* ---------- foto della Home ---------- */
+function sceltaFotoHome() {
+  var foto = [];
+  lista('diario').forEach(function (r) { String(r.foto || '').split(',').filter(Boolean).forEach(function (f) { foto.push(f); }); });
+  apriFoglio('<h3>📷 Foto della Home</h3><p class="tenue" style="font-size:14px">Scegli una foto vostra: la vedete tutti e due in cima alla Home.</p>' +
+    '<label class="bottone" style="max-width:none;display:block;text-align:center">Scegli dal telefono<input type="file" accept="image/*" id="fhFile" hidden></label>' +
+    (foto.length ? '<label>Oppure dal Diario</label><div class="griglia-foto">' + foto.slice(0, 30).map(function (f) {
+      return '<img data-foto="' + esc(f) + '" data-scegli-foto="' + esc(f) + '" alt="">'; }).join('') + '</div>' : '') +
+    (stato.dati.fotoHome ? '<button class="bottone secondario" id="fhTogli" style="max-width:none;margin-top:14px">Torna allo sfondo rosa</button>' : ''));
+  caricaImmagini();
+  function usa(id) { chiudiFoglio(); stato.dati.fotoHome = id; disegna(); api('impostazione', {chiave: 'fotoHome', valore: id}).then(function () { avviso('Foto della Home cambiata 🩷'); }).catch(function (x) { avviso(x.message); }); }
+  document.querySelectorAll('[data-scegli-foto]').forEach(function (img) { img.onclick = function () { usa(img.dataset.scegliFoto); }; });
+  $('#fhFile').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    avviso('Carico la foto…');
+    riduciFoto(f).then(function (u) { return api('caricaFoto', {dataUrl: u}).then(function (x) { memFoto[x.id] = u; return x.id; }); }).then(usa).catch(function (x) { avviso(x.message); });
+  };
+  if ($('#fhTogli')) $('#fhTogli').onclick = function () { usa(''); };
+}
+
+/* ---------- meteo (Open-Meteo, senza chiavi) ---------- */
+var CITTA = {R: {nome: 'Caserta', lat: 41.07, lon: 14.33}, F: {nome: 'L\'Aquila', lat: 42.35, lon: 13.40}};
+function iconaMeteo(c) {
+  return c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
+}
+function htmlMeteo() {
+  var m = null; try { m = JSON.parse(leggi('meteo') || 'null'); } catch (e) {}
+  if (!m || !m.R) return '';
+  return '<div class="scheda meteo">' + ['R', 'F'].map(function (c) {
+    var x = m[c];
+    return '<div><span class="em">' + iconaMeteo(x.code) + '</span><b>' + Math.round(x.t) + '°</b><small>' + esc(CITTA[c].nome) + '<br>' + Math.round(x.min) + '° / ' + Math.round(x.max) + '°</small></div>';
+  }).join('<i></i>') + '</div>';
+}
+var meteoInCorso = false;
+function caricaMeteo() {
+  var m = null; try { m = JSON.parse(leggi('meteo') || 'null'); } catch (e) {}
+  if (meteoInCorso || (m && Date.now() - m.quando < 30 * 6e4)) return;
+  meteoInCorso = true;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=' + CITTA.R.lat + ',' + CITTA.F.lat + '&longitude=' + CITTA.R.lon + ',' + CITTA.F.lon +
+    '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FRome&forecast_days=1')
+    .then(function (r) { return r.json(); }).then(function (a) {
+      var o = {quando: Date.now()};
+      ['R', 'F'].forEach(function (c, i) { var x = a[i]; o[c] = {t: x.current.temperature_2m, code: x.current.weather_code, min: x.daily.temperature_2m_min[0], max: x.daily.temperature_2m_max[0]}; });
+      scrivi('meteo', JSON.stringify(o));
+      var box = $('#meteo'); if (box) box.innerHTML = htmlMeteo();
+    }).catch(function () {}).finally(function () { meteoInCorso = false; });
+}
+
+/* ---------- giorni liberi in comune ---------- */
+function impegnato(e) { return e.tipo !== 'insieme' && (e.esterno ? !/^(compleanno|festa|ferie)/i.test(e.titolo || '') : e.tipo === 'impegno'); }
+function giornoLibero(g) {
+  if (!calCollegato() || g < oggiYmd()) return false;
+  var lim = ymd(new Date(Date.now() + 180 * 864e5)); if (g > lim) return false;
+  return !lista('eventi').concat(lista('esterni')).some(function (e) { return e.inizio <= g && (e.fine || e.inizio) >= g && impegnato(e); });
+}
+function prossimiLiberi(n) {
+  var l = [], x = new Date();
+  for (var i = 0; i < 90 && l.length < n; i++) { var g = ymd(new Date(x.getFullYear(), x.getMonth(), x.getDate() + i)); if (giornoLibero(g)) l.push(g); }
+  return l;
+}
+function cardLiberi() {
+  if (!calCollegato()) return '';
+  var c = (stato.dati && stato.dati.calendari) || {};
+  var l = prossimiLiberi(4);
+  var h = '<div class="scheda" data-vai="calendario"><div class="etichetta">Liberi tutti e due</div>';
+  if (!(c.R && c.R.collegato && c.F && c.F.collegato)) h += '<div class="tenue" style="font-size:13px;margin-bottom:6px">Conta solo i calendari collegati: ' + esc(nome(c.R && c.R.collegato ? 'F' : 'R')) + ' non ha ancora collegato il suo.</div>';
+  h += l.length ? '<div class="liberi">' + l.map(function (g) { var x = d(g); return '<span><b>' + x.getDate() + '</b>' + GS[(x.getDay() + 6) % 7] + ' ' + MESI[x.getMonth()].slice(0, 3) + '</span>'; }).join('') + '</div>'
+    : '<div class="vuoto">Nessun giorno libero per tutti e due nei prossimi 3 mesi.</div>';
+  return h + '</div>';
+}
+
+/* ---------- domanda del giorno ---------- */
+function cardDomanda() {
+  var D = (stato.dati.domande || {}).oggi; if (!D) return '';
+  var h = '<div class="scheda domanda"><div class="etichetta">💬 Domanda del giorno</div><div class="testoDomanda">' + esc(D.domanda) + '</div>';
+  if (!D.mia) {
+    h += '<textarea class="campo" id="risposta" rows="2" maxlength="1000" placeholder="La tua risposta…"></textarea>' +
+      '<button class="mini-bottone" data-azione="rispondi" style="margin-top:8px">Rispondi</button>' +
+      '<div class="tenue" style="font-size:13px;margin-top:6px">' + (D.suaFatta ? esc(nome(altro())) + ' ha già risposto: rispondi per leggerla.' : 'Vedrai la risposta di ' + esc(nome(altro())) + ' dopo aver risposto.') + '</div>';
+  } else {
+    h += '<div class="risposte"><div><small>Tu</small>' + esc(D.mia) + '</div><div><small>' + esc(nome(altro())) + '</small>' +
+      (D.sua ? esc(D.sua) : '<span class="tenue">Non ha ancora risposto…</span>') + '</div></div>';
+  }
+  return h + '</div>';
+}
+function rispondiDomanda() {
+  var t = $('#risposta') ? $('#risposta').value.trim() : '';
+  if (!t) { avviso('Scrivi la tua risposta'); return; }
+  stato.dati.domande.oggi.mia = t; disegna();
+  api('risposta', {testo: t}).then(function () { avviso('Risposta inviata 💬'); }).catch(function (x) { avviso(x.message); ricarica(); });
+}
+function vDomande() {
+  var D = stato.dati.domande || {}, h = testa('Domande', 'Una al giorno, per conoscersi ancora', true);
+  h += cardDomanda();
+  var st = D.storico || [];
+  h += '<div class="sezione-titolo">Le vostre risposte</div>';
+  h += st.length ? st.map(function (x) {
+    return '<div class="scheda domanda"><div class="tenue" style="font-size:13px">' + esc(dataBella(x.data, true)) + '</div><div class="testoDomanda">' + esc(x.domanda) + '</div>' +
+      '<div class="risposte"><div><small>Riccardo</small>' + esc(x.R) + '</div><div><small>Federica</small>' + esc(x.F) + '</div></div></div>';
+  }).join('') : '<div class="vuoto">Qui troverete le domande a cui avete risposto tutti e due.</div>';
+  return h;
+}
+
+/* ---------- lettere a tempo ---------- */
+function letteLette() { try { return JSON.parse(leggi('lette') || '[]'); } catch (e) { return []; } }
+function lettereDaLeggere() { var l = letteLette(); return lista('lettere').filter(function (x) { return x.per === leggi('chi') && !x.chiusa && l.indexOf(x.id) < 0; }); }
+function cardLettere() {
+  var nuove = lettereDaLeggere(), chiuse = lista('lettere').filter(function (x) { return x.per === leggi('chi') && x.chiusa; })
+    .sort(function (a, b) { return a.apri < b.apri ? -1 : 1; });
+  if (nuove.length) return '<div class="scheda lettera-nuova" data-lettera="' + esc(nuove[0].id) + '"><span>💌</span><div><b>Hai una lettera da ' + esc(nome(nuove[0].da)) + '</b>' +
+    '<div class="tenue">' + esc(nuove[0].titolo || 'Toccala per aprirla') + '</div></div></div>';
+  if (chiuse.length) { var g = giorniTra(new Date(), d(chiuse[0].apri));
+    return '<div class="scheda lettera-chiusa" data-vai="insieme/lettere"><span>🔒</span><div><b>Una lettera di ' + esc(nome(chiuse[0].da)) + '</b><div class="tenue">si apre ' + esc(traGiorni(g)) + '</div></div></div>'; }
+  return '';
+}
+function vLettere() {
+  var mio = leggi('chi'), lette = letteLette();
+  var ricevute = lista('lettere').filter(function (x) { return x.per === mio; }), inviate = lista('lettere').filter(function (x) { return x.da === mio; });
+  var h = testa('Lettere', 'Da aprire in un giorno speciale', true);
+  h += '<div class="sezione-titolo">Per te</div><div class="scheda">' + (ricevute.length ? ricevute.map(function (x) {
+    var g = giorniTra(new Date(), d(x.apri));
+    return '<div class="riga" ' + (x.chiusa ? '' : 'data-lettera="' + esc(x.id) + '"') + '><span style="font-size:24px">' + (x.chiusa ? '🔒' : lette.indexOf(x.id) < 0 ? '💌' : '✉️') + '</span><div class="cosa"><b>' +
+      esc(x.titolo || 'Lettera di ' + nome(x.da)) + '</b><span class="tenue">' + (x.chiusa ? 'si apre ' + esc(traGiorni(g)) + ' · ' + esc(dataBella(x.apri)) : 'da ' + esc(nome(x.da)) + ' · ' + esc(dataCorta(x.apri))) + '</span></div></div>';
+  }).join('') : '<div class="vuoto">Nessuna lettera per ora.</div>') + '</div>';
+  h += '<div class="sezione-titolo">Scritte da te</div><div class="scheda">' + (inviate.length ? inviate.map(function (x) {
+    return '<div class="riga" data-lettera="' + esc(x.id) + '"><span style="font-size:24px">📮</span><div class="cosa"><b>' + esc(x.titolo || 'Lettera per ' + nome(x.per)) + '</b><span class="tenue">' +
+      (x.apri > oggiYmd() ? esc(nome(x.per)) + ' potrà aprirla ' + esc(traGiorni(giorniTra(new Date(), d(x.apri)))) : 'già aperta da ' + esc(dataCorta(x.apri))) + '</span></div></div>';
+  }).join('') : '<div class="vuoto">Scrivi una lettera a ' + esc(nome(altro())) + ': la potrà aprire solo dal giorno che scegli, per esempio il primo giorno di corso o il vostro anniversario.</div>') + '</div>';
+  return h + '<button class="piu" data-azione="nuovaLettera">+</button>';
+}
+function apriLettera(x) {
+  if (!x) return;
+  if (x.chiusa) { avviso('Potrai aprirla ' + traGiorni(giorniTra(new Date(), d(x.apri)))); return; }
+  var mia = x.da === leggi('chi');
+  if (!mia) { var l = letteLette(); if (l.indexOf(x.id) < 0) { l.push(x.id); scrivi('lette', JSON.stringify(l)); cuori(); } }
+  apriFoglio('<div class="carta-lettera"><div class="tenue" style="font-size:13px">' + (mia ? 'Per ' + esc(nome(x.per)) + ' · si apre il ' : 'Da ' + esc(nome(x.da)) + ' · ') + esc(dataBella(x.apri, true)) + '</div>' +
+    (x.titolo ? '<h3>' + esc(x.titolo) + '</h3>' : '') + '<div class="testo-lettera">' + esc(x.testo || '').replace(/\n/g, '<br>') + '</div></div>' +
+    (mia ? '<button class="bottone secondario" id="letElimina" style="max-width:none;margin-top:14px">Elimina la lettera</button>' : ''));
+  if ($('#letElimina')) $('#letElimina').onclick = function () {
+    if (!confirm('Eliminare questa lettera?')) return;
+    chiudiFoglio(); stato.dati.lettere = lista('lettere').filter(function (y) { return y.id !== x.id; }); disegna();
+    api('eliminaLettera', {id: x.id}).catch(function (e) { avviso(e.message); ricarica(); });
+  };
+  disegna();
+}
+function moduloLettera() {
+  var dom = ymd(new Date(Date.now() + 864e5));
+  apriFoglio('<h3>💌 Lettera per ' + esc(nome(altro())) + '</h3>' +
+    '<label>Si potrà aprire dal</label><input class="campo" type="date" id="letApri" value="' + dom + '" min="' + oggiYmd() + '">' +
+    '<label>Titolo (facoltativo)</label><input class="campo" id="letTitolo" maxlength="120" placeholder="es. Per il tuo primo giorno di corso">' +
+    '<label>La lettera</label><textarea class="campo" id="letTesto" rows="9" maxlength="10000" placeholder="Scrivi quello che vuoi…"></textarea>' +
+    '<p class="tenue" style="font-size:13px">' + esc(nome(altro())) + ' saprà che c\'è una lettera, ma potrà leggerla solo da quel giorno.</p>' +
+    '<button class="bottone" id="letInvia" style="max-width:none">Spedisci</button>');
+  $('#letInvia').onclick = function () {
+    var l = {apri: $('#letApri').value, titolo: $('#letTitolo').value.trim(), testo: $('#letTesto').value.trim()};
+    if (!l.testo) { avviso('La lettera è vuota'); return; }
+    if (!l.apri) { avviso('Scegli la data'); return; }
+    this.disabled = true; this.textContent = 'Spedisco…';
+    api('lettera', {lettera: l}).then(function () { chiudiFoglio(); avviso('Lettera spedita 💌'); cuori(); })
+      .catch(function (x) { avviso(x.message); $('#letInvia').disabled = false; $('#letInvia').textContent = 'Spedisci'; });
+  };
+}
+
+/* ---------- spese ricorrenti e riepilogo ---------- */
+function riepilogoCategorie(mese) {
+  var per = {}, tot = 0;
+  lista('spese').forEach(function (s) {
+    if (String(s.data).slice(0, 7) !== mese || s.categoria === '🤝 Rimborso') return;
+    var c = s.categoria || '✨ Altro'; per[c] = (per[c] || 0) + (Number(s.importo) || 0); tot += Number(s.importo) || 0;
+  });
+  var k = Object.keys(per).sort(function (a, b) { return per[b] - per[a]; });
+  if (!k.length) return '';
+  return '<div class="scheda"><div class="etichetta">Questo mese per categoria</div>' + k.map(function (c) {
+    return '<div class="barra-cat"><span>' + esc(c) + '</span><b>' + euro(per[c]) + '</b><i style="width:' + Math.max(4, Math.round(per[c] / tot * 100)) + '%"></i></div>';
+  }).join('') + '</div>';
+}
+function moduloRicorrente(r) {
+  r = r || {pagatoDa: leggi('chi'), perChi: 'E', giorno: 1, attiva: true, categoria: '🔑 Affitto'};
+  var x = Object.assign({}, r);
+  function sc(campo, opz) { return '<div class="scelta" data-campo="' + campo + '">' + opz.map(function (o) { return '<button type="button" data-val="' + o[0] + '" class="' + (x[campo] === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+  apriFoglio('<h3>🔁 Spesa che si ripete</h3>' +
+    '<label>Cosa</label><input class="campo" id="rcDesc" maxlength="120" value="' + esc(x.descrizione || '') + '" placeholder="es. Affitto L\'Aquila">' +
+    '<div class="due"><div><label>Importo (€)</label><input class="campo" id="rcImp" inputmode="decimal" value="' + esc(x.importo || '') + '"></div>' +
+    '<div><label>Giorno del mese</label><input class="campo" id="rcGiorno" type="number" min="1" max="28" value="' + esc(x.giorno || 1) + '"></div></div>' +
+    '<label>Pagata da</label>' + sc('pagatoDa', [['R', 'Riccardo'], ['F', 'Federica']]) +
+    '<label>Per chi</label>' + sc('perChi', [['E', 'Tutti e due'], ['R', 'Riccardo'], ['F', 'Federica']]) +
+    '<label>Categoria</label><div class="chips" id="rcCat">' + CAT_SPESE.map(function (c) { return '<button data-cat="' + esc(c) + '" class="' + (x.categoria === c ? 'on' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
+    (x.id ? '<label>Stato</label>' + sc('attiva', [[true, 'Attiva'], [false, 'In pausa']]) : '') +
+    '<p class="tenue" style="font-size:13px">La aggiungo alle spese la mattina del giorno scelto, ogni mese.</p>' +
+    '<button class="bottone" id="rcSalva" style="max-width:none">Salva</button>' + (x.id ? '<button class="bottone secondario" id="rcElimina" style="max-width:none;margin-top:10px">Elimina</button>' : ''));
+  document.querySelectorAll('.foglio .scelta').forEach(function (g) {
+    g.onclick = function (ev) { var b = ev.target.closest('button'); if (!b) return; var v = b.dataset.val; x[g.dataset.campo] = v === 'true' ? true : v === 'false' ? false : v;
+      g.querySelectorAll('button').forEach(function (y) { y.classList.toggle('on', y === b); }); };
+  });
+  $('#rcCat').onclick = function (ev) { var b = ev.target.closest('button'); if (!b) return; x.categoria = b.dataset.cat; this.querySelectorAll('button').forEach(function (y) { y.classList.toggle('on', y === b); }); };
+  $('#rcSalva').onclick = function () {
+    var rec = {descrizione: $('#rcDesc').value.trim(), importo: $('#rcImp').value, giorno: Math.min(28, Math.max(1, Number($('#rcGiorno').value) || 1)),
+      pagatoDa: x.pagatoDa, perChi: x.perChi, categoria: x.categoria, attiva: x.attiva !== false};
+    if (!rec.descrizione || !Number(String(rec.importo).replace(',', '.'))) { avviso('Scrivi cosa e quanto'); return; }
+    if (x.id) rec.id = x.id;
+    chiudiFoglio(); salvaRecord('Ricorrenti', 'ricorrenti', rec, 'Salvata 🔁');
+  };
+  if ($('#rcElimina')) $('#rcElimina').onclick = function () { if (confirm('Eliminare questa spesa ricorrente?')) { chiudiFoglio(); eliminaRecord('Ricorrenti', 'ricorrenti', x.id); } };
+}
+
+/* ---------- desideri: estrai a caso ---------- */
+function estraiDesiderio() {
+  var f = stato.filtroDesideri;
+  var l = lista('desideri').filter(function (x) { return !x.fatto && (!f || x.tipo === f); });
+  if (!l.length) return;
+  var x = l[Math.floor(Math.random() * l.length)];
+  var tipo = (TIPI_DESIDERI.filter(function (t) { return t[0] === x.tipo; })[0] || ['', '✨'])[1];
+  apriFoglio('<div class="centro"><div style="font-size:56px;margin:6px 0">🎲</div><div class="tenue">' + esc(tipo) + '</div><h3 style="margin:8px 0">' + esc(x.testo) + '</h3>' +
+    (x.nota ? '<p class="tenue">' + esc(x.nota) + '</p>' : '') + (x.link ? '<p><a href="' + esc(x.link) + '" target="_blank" rel="noopener">Apri il link</a></p>' : '') +
+    '<button class="bottone" id="estAncora" style="max-width:none">Estrai di nuovo</button></div>');
+  $('#estAncora').onclick = function () { chiudiFoglio(); estraiDesiderio(); };
+}
+
+/* ---------- tira giù per aggiornare ---------- */
+(function () {
+  var y0 = null, tirato = 0, ind = null;
+  document.addEventListener('touchstart', function (e) {
+    if (window.scrollY > 0 || document.querySelector('.foglio') || e.touches.length !== 1) { y0 = null; return; }
+    y0 = e.touches[0].clientY; tirato = 0;
+  }, {passive: true});
+  document.addEventListener('touchmove', function (e) {
+    if (y0 === null) return;
+    tirato = e.touches[0].clientY - y0;
+    if (tirato <= 0) return;
+    if (!ind) { ind = document.createElement('div'); ind.className = 'tira'; ind.textContent = '🩷'; document.body.appendChild(ind); }
+    var p = Math.min(1, tirato / 90);
+    ind.style.transform = 'translate(-50%,' + (p * 60) + 'px) rotate(' + (p * 270) + 'deg)';
+    ind.style.opacity = p;
+  }, {passive: true});
+  document.addEventListener('touchend', function () {
+    if (y0 === null) return;
+    y0 = null;
+    if (!ind) return;
+    var i = ind; ind = null;
+    if (tirato > 90 && leggi('token')) {
+      i.classList.add('gira');
+      var fine = function () { i.remove(); };
+      var r = ricarica(true); if (r && r.then) r.then(fine, fine); else fine();
+    } else i.remove();
+  });
+})();
+
 /* ---------- calendari personali ---------- */
 function calInfo(chi) { return ((stato.dati && stato.dati.calendari) || {})[chi || leggi('chi')] || {}; }
 function calCollegato() { var c = (stato.dati && stato.dati.calendari) || {}; return !!((c.R && c.R.collegato) || (c.F && c.F.collegato)); }
@@ -1077,6 +1364,11 @@ function collega() {
       if (az === 'faceId') attivaFaceId().catch(function () { avviso('Face ID non attivato'); });
       if (az === 'togliFaceId') { scrivi('faceid', ''); avviso('Face ID disattivato'); disegna(); }
       if (az === 'aggiorna') ricarica(true).then(function () { avviso('Aggiornato'); });
+      if (az === 'fotoHome') sceltaFotoHome();
+      if (az === 'rispondi') rispondiDomanda();
+      if (az === 'nuovaLettera') moduloLettera();
+      if (az === 'nuovaRicorrente') moduloRicorrente();
+      if (az === 'estrai') estraiDesiderio();
       if (az === 'mostraCal') { scrivi('nascondiCal', leggi('nascondiCal') ? '' : '1'); disegna(); }
       if (az === 'collegaCal') moduloCalendario();
       if (az === 'aggiornaCal') { avviso('Aggiorno il calendario…'); api('aggiornaCalendario').then(function () { avviso('Calendario aggiornato'); }).catch(function (x) { avviso(x.message); }); }
@@ -1112,6 +1404,8 @@ function collega() {
       stato.mese = new Date(x.getFullYear(), x.getMonth(), 1); disegna(); return;
     }
     if ((el = t.closest('[data-ev]'))) { var e2 = trova('eventi', el.dataset.ev); if (e2) moduloEvento(e2); return; }
+    if ((el = t.closest('[data-lettera]'))) { apriLettera(trova('lettere', el.dataset.lettera)); return; }
+    if ((el = t.closest('[data-ricorrente]'))) { moduloRicorrente(trova('ricorrenti', el.dataset.ricorrente)); return; }
     if ((el = t.closest('[data-est]'))) { var e3 = trova('esterni', el.dataset.est); if (e3) schedaEsterno(e3); return; }
     if ((el = t.closest('[data-spunto]'))) { var bz = $('#bozza'); bz.value += el.dataset.spunto; bz.focus(); return; }
     if ((el = t.closest('[data-cuore]'))) {
