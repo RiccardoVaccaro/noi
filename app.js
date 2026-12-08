@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '2.1.1';
+var VERSIONE = '2.2';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -327,12 +327,22 @@ function testa(titolo, sotto, indietro) {
     '<div><h2>' + titolo + '</h2>' + (sotto ? '<div class="sotto">' + sotto + '</div>' : '') + '</div></div></header>';
 }
 
+/** Eventi dell'app più quelli dei calendari personali collegati (se non nascosti). */
+function tuttiEventi() { return leggi('nascondiCal') ? lista('eventi') : lista('eventi').concat(lista('esterni')); }
 function eventiDel(giorno) {
-  return lista('eventi').filter(function (e) { return e.inizio <= giorno && (e.fine || e.inizio) >= giorno; })
+  return tuttiEventi().filter(function (e) { return e.inizio <= giorno && (e.fine || e.inizio) >= giorno; })
     .sort(function (a, b) { return (a.tipo === 'insieme' ? 0 : 1) - (b.tipo === 'insieme' ? 0 : 1) || String(a.ora || '').localeCompare(String(b.ora || '')); });
 }
-function classeEvento(e) { return e.tipo === 'insieme' ? 'p-insieme' : e.tipo === 'impegno' ? 'p-' + e.chi : 'p-altro'; }
+function classeEvento(e) { return e.esterno ? 'p-' + e.chi + ' est' : e.tipo === 'insieme' ? 'p-insieme' : e.tipo === 'impegno' ? 'p-' + e.chi : 'p-altro'; }
+function oraEsterno(e) { return e.ora ? e.ora + (e.oraFine && e.fine === e.inizio ? '–' + e.oraFine : '') : ''; }
 function rigaEvento(e, mostraData) {
+  if (e.esterno) {
+    var piuGiorni = e.fine && e.fine !== e.inizio;
+    return '<div class="riga" data-est="' + esc(e.id) + '"><span class="pallino ' + classeEvento(e) + '"></span><div class="cosa"><b>' +
+      (e.ora ? '<span class="ora-evento">' + esc(oraEsterno(e)) + '</span> ' : '') + esc(e.titolo) + '</b><span class="tenue">📆 ' +
+      (e.chi === leggi('chi') ? 'Il tuo calendario' : 'Calendario di ' + esc(nome(e.chi))) + (e.luogo ? ' · ' + esc(e.luogo) : '') +
+      (piuGiorni || mostraData ? ' · ' + (piuGiorni ? 'fino al ' + dataBella(e.fine) : dataBella(e.inizio)) : '') + '</span></div></div>';
+  }
   var quando = e.fine && e.fine !== e.inizio ? 'dal ' + dataBella(e.inizio) + ' al ' + dataBella(e.fine) : dataBella(e.inizio);
   var chi = e.tipo === 'insieme' ? 'Insieme 🩷' : nome(e.chi);
   var titolo = e.titolo || e.categoria || (e.tipo === 'insieme' ? 'Insieme' : 'Impegno');
@@ -517,7 +527,9 @@ function vCalendario() {
     h += '<button class="' + cl + '" data-giorno="' + s + '">' + x.getDate() + '<span class="punti">' + punti + '</span></button>';
   }
   h += '</div><div class="legenda"><span><i class="pallino p-insieme"></i>Insieme</span><span><i class="pallino p-R"></i>Riccardo</span>' +
-    '<span><i class="pallino p-F"></i>Federica</span><span><i class="pallino p-altro"></i>Altro</span></div></div>';
+    '<span><i class="pallino p-F"></i>Federica</span><span><i class="pallino p-altro"></i>Altro</span>' +
+    (lista('esterni').length || calCollegato() ? '<span><i class="pallino p-' + leggi('chi') + ' est"></i>Calendari personali</span>' : '') + '</div>' +
+    (calCollegato() ? '<div class="centro" style="margin-top:8px"><button class="link" data-azione="mostraCal">' + (leggi('nascondiCal') ? 'Mostra' : 'Nascondi') + ' i calendari personali</button></div>' : '') + '</div>';
   var l = eventiDel(stato.giornoSel);
   h += '<div class="scheda"><div class="etichetta">' + esc(dataBella(stato.giornoSel)) + '</div>' +
     (l.length ? l.map(function (e) { return rigaEvento(e); }).join('') : (tappeDelGiorno(stato.giornoSel).length ? '' : '<div class="vuoto">Niente in programma.</div>')) +
@@ -909,6 +921,78 @@ function badgeScadenza(s) {
   if (g <= 60) return '<span class="stato-doc presto">' + (g === 0 ? 'oggi' : g + ' gg') + '</span>';
   return '<span class="stato-doc ok">valido</span>';
 }
+/* ---------- calendari personali ---------- */
+function calInfo(chi) { return ((stato.dati && stato.dati.calendari) || {})[chi || leggi('chi')] || {}; }
+function calCollegato() { var c = (stato.dati && stato.dati.calendari) || {}; return !!((c.R && c.R.collegato) || (c.F && c.F.collegato)); }
+function quandoAgg(iso) {
+  if (!iso) return '';
+  var m = Math.round((Date.now() - new Date(iso)) / 6e4);
+  return m < 2 ? 'aggiornato adesso' : m < 60 ? 'aggiornato ' + m + ' min fa' : 'aggiornato alle ' + new Date(iso).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
+}
+function sezioneCalendario() {
+  var c = calInfo(), a = calInfo(altro()), h = '<div class="sezione-titolo">Il mio calendario</div><div class="scheda">';
+  if (c.collegato) {
+    var n = lista('esterni').filter(function (e) { return e.chi === leggi('chi'); }).length;
+    h += '<div class="voce"><div class="cosa">📆 Collegato<small>' + plur(n, 'impegno', 'impegni') + ' nei prossimi mesi · ' + esc(quandoAgg(c.aggiornato)) +
+      '<br>' + esc(nome(altro())) + ' vede ' + (c.vis === 'occupato' ? 'solo "Occupato"' : 'titoli e luoghi') + '</small></div><button data-azione="aggiornaCal">Aggiorna</button></div>';
+    if (c.errore) h += '<div class="tenue" style="font-size:13px;padding:0 0 10px">⚠️ Ultimo aggiornamento non riuscito: ' + esc(String(c.errore).slice(25)) + '</div>';
+    h += '<button class="bottone secondario" data-azione="collegaCal" style="max-width:none">Impostazioni calendario</button>';
+  } else {
+    h += '<div class="vuoto">Collega il calendario del telefono (Google o iCloud): i tuoi impegni compaiono nel Calendario di 🩷, ' +
+      'anche per ' + esc(nome(altro())) + '. Si aggiorna da solo ogni 15 minuti.</div><button class="bottone" data-azione="collegaCal" style="max-width:none">Collega il mio calendario</button>';
+  }
+  h += '</div>';
+  if (!a.collegato && c.collegato) h += '<div class="tenue centro" style="font-size:13px;margin:-6px 0 14px">' + esc(nome(altro())) + ' non ha ancora collegato il suo calendario.</div>';
+  return h;
+}
+function moduloCalendario() {
+  var c = calInfo(), vis = c.vis || 'tutto';
+  apriFoglio('<h3>📆 Il mio calendario</h3>' +
+    '<p class="tenue" style="font-size:14px">Incolla il link segreto del tuo calendario. Lo vede solo l\'app, non viene mostrato a nessuno.</p>' +
+    '<details class="aiuto"><summary>Google Calendar: dove trovo il link?</summary><ol>' +
+    '<li>Apri <a href="https://calendar.google.com/calendar/r/settings" target="_blank">calendar.google.com</a> (da iPhone: Safari → aA → <i>Richiedi sito desktop</i>).</li>' +
+    '<li>Impostazioni → a sinistra clicca il tuo calendario.</li><li>In fondo, <b>Indirizzo segreto in formato iCal</b>: copialo e incollalo qui.</li></ol></details>' +
+    '<details class="aiuto"><summary>Calendario dell\'iPhone (iCloud): dove trovo il link?</summary><ol>' +
+    '<li>Apri l\'app Calendario → <b>Calendari</b> in basso.</li><li>Tocca la ⓘ accanto al calendario che usi.</li>' +
+    '<li>Attiva <b>Calendario pubblico</b>, poi <b>Condividi link…</b> → <b>Copia</b> e incollalo qui.</li></ol></details>' +
+    '<label>Link del calendario</label><input class="campo" id="calUrl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://… oppure webcal://…">' +
+    (c.collegato ? '<div class="tenue" style="font-size:13px;margin-top:6px">Già collegato: lascia vuoto per tenere quello attuale.</div>' : '') +
+    '<label>Cosa vede ' + esc(nome(altro())) + '</label><div class="scelta" id="calVis">' +
+    '<button type="button" data-val="tutto" class="' + (vis === 'tutto' ? 'on' : '') + '">Titoli e luoghi</button>' +
+    '<button type="button" data-val="occupato" class="' + (vis === 'occupato' ? 'on' : '') + '">Solo "Occupato"</button></div>' +
+    '<button class="bottone" id="calSalva" style="max-width:none;margin-top:18px">' + (c.collegato ? 'Salva' : 'Collega') + '</button>' +
+    (c.collegato ? '<button class="bottone secondario" id="calTogli" style="max-width:none;margin-top:10px">Scollega il calendario</button>' : ''));
+  $('#calVis').onclick = function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    vis = b.dataset.val; this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  };
+  $('#calSalva').onclick = function () {
+    var url = $('#calUrl').value.trim(), btn = this;
+    if (!url && !c.collegato) { avviso('Incolla prima il link'); return; }
+    btn.disabled = true; btn.textContent = url ? 'Controllo il link…' : 'Salvo…';
+    var richiesta = url ? api('collegaCalendario', {url: url, vis: vis}) : api('collegaCalendario', {url: '__tieni__', vis: vis});
+    richiesta.then(function () { chiudiFoglio(); avviso(url ? 'Calendario collegato 📆' : 'Salvato'); })
+      .catch(function (x) { btn.disabled = false; btn.textContent = 'Riprova'; avviso(x.message); });
+  };
+  if ($('#calTogli')) $('#calTogli').onclick = function () {
+    if (!confirm('Scollegare il calendario? I tuoi impegni spariranno da 🩷.')) return;
+    api('collegaCalendario', {url: ''}).then(function () { chiudiFoglio(); avviso('Calendario scollegato'); }).catch(function (x) { avviso(x.message); });
+  };
+}
+function schedaEsterno(e) {
+  var piuGiorni = e.fine && e.fine !== e.inizio;
+  apriFoglio('<h3>' + esc(e.titolo) + '</h3><p class="tenue">📆 ' + (e.chi === leggi('chi') ? 'Dal tuo calendario' : 'Dal calendario di ' + esc(nome(e.chi))) + '</p>' +
+    '<label>Quando</label><div>' + esc(piuGiorni ? 'dal ' + dataBella(e.inizio) + (e.ora ? ' alle ' + e.ora : '') + ' al ' + dataBella(e.fine) + (e.oraFine ? ' alle ' + e.oraFine : '')
+      : dataBella(e.inizio, true) + (e.ora ? ', ' + oraEsterno(e) : ', tutto il giorno')) + '</div>' +
+    (e.luogo ? '<label>Dove</label><div><a href="https://maps.apple.com/?q=' + encodeURIComponent(e.luogo) + '" target="_blank">' + esc(e.luogo) + '</a></div>' : '') +
+    '<p class="tenue" style="font-size:13px;margin-top:16px">Per modificarlo usa il calendario del telefono: qui si aggiorna da solo.</p>' +
+    (e.chi === leggi('chi') ? '<button class="bottone secondario" id="estCopia" style="max-width:none;margin-top:8px">Segnalo anche come impegno condiviso</button>' : ''));
+  if ($('#estCopia')) $('#estCopia').onclick = function () {
+    chiudiFoglio();
+    moduloEvento({tipo: 'impegno', chi: e.chi, inizio: e.inizio, fine: e.fine, ora: e.ora, titolo: e.titolo, nota: e.luogo || ''});
+  };
+}
+
 function vIo() {
   var mio = leggi('chi'), s = statoPush(), fid = !!leggi('faceid');
   var col = mio === 'R' ? 'var(--ric)' : 'var(--fed)';
@@ -929,6 +1013,7 @@ function vIo() {
         (x.scadenza ? 'scade il ' + esc(dataCorta(x.scadenza)) : 'senza scadenza') + '</span></div>' + badgeScadenza(x.scadenza) + '</div>';
     }).join('') + '</div>';
   }
+  h += sezioneCalendario();
   h += '<div class="sezione-titolo">Impostazioni</div><div class="scheda">';
   h += '<div class="voce"><div class="cosa">Notifiche<small>' + ({'attive': 'Attive su questo telefono', 'negate': 'Bloccate: riattivale da Impostazioni → Notifiche → 🩷',
     'da-attivare': 'Non ancora attive', 'non-supportate': 'Apri l\'app dall\'icona sulla schermata Home per riceverle'}[s]) + '</small></div>' +
@@ -992,6 +1077,9 @@ function collega() {
       if (az === 'faceId') attivaFaceId().catch(function () { avviso('Face ID non attivato'); });
       if (az === 'togliFaceId') { scrivi('faceid', ''); avviso('Face ID disattivato'); disegna(); }
       if (az === 'aggiorna') ricarica().then(function () { avviso('Aggiornato'); });
+      if (az === 'mostraCal') { scrivi('nascondiCal', leggi('nascondiCal') ? '' : '1'); disegna(); }
+      if (az === 'collegaCal') moduloCalendario();
+      if (az === 'aggiornaCal') { avviso('Aggiorno il calendario…'); api('aggiornaCalendario').then(function () { avviso('Calendario aggiornato'); }).catch(function (x) { avviso(x.message); }); }
       if (az === 'esci' && confirm('Vuoi uscire?')) esci();
       if (az === 'invia') inviaPensiero();
       if (az === 'penso') pensoATe(el);
@@ -1024,6 +1112,7 @@ function collega() {
       stato.mese = new Date(x.getFullYear(), x.getMonth(), 1); disegna(); return;
     }
     if ((el = t.closest('[data-ev]'))) { var e2 = trova('eventi', el.dataset.ev); if (e2) moduloEvento(e2); return; }
+    if ((el = t.closest('[data-est]'))) { var e3 = trova('esterni', el.dataset.est); if (e3) schedaEsterno(e3); return; }
     if ((el = t.closest('[data-spunto]'))) { var bz = $('#bozza'); bz.value += el.dataset.spunto; bz.focus(); return; }
     if ((el = t.closest('[data-cuore]'))) {
       var p = trova('pensieri', el.dataset.cuore);
