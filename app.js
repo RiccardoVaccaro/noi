@@ -1308,8 +1308,8 @@ function disegnaMappa() {
     if (mappaPosti) { mappaPosti.remove(); mappaPosti = null; }
     var scuro = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
     mappaPosti = L.map(box, {zoomControl: false, attributionControl: true});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (scuro ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png',
-      {maxZoom: 18, attribution: '© OpenStreetMap © CARTO'}).addTo(mappaPosti);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {maxZoom: 18, className: scuro ? 'tiles-scure' : '', attribution: '© OpenStreetMap'}).addTo(mappaPosti);
     var b = [];
     punti.forEach(function (p) {
       var ll = [Number(p.lat), Number(p.lon)]; b.push(ll);
