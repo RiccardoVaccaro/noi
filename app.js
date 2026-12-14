@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '3.1';
+var VERSIONE = '3.2';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -374,8 +374,10 @@ function vHome() {
     '</div><div class="giorni">giorni 🩷</div><div class="dettaglio">' + esc(parti.join(', ').replace(/, ([^,]*)$/, ' e $1')) +
     '<br>' + (traPm === 0 ? 'Oggi è il ' + anniv + '! 🎉' : anniv + ' ' + traGiorni(traPm)) + '</div></div>';
 
-  h += '<button class="penso" data-azione="penso">🩷 Penso a te</button>';
+  h += '<div class="riga-penso"><button class="penso" data-azione="penso">🩷 Penso a te</button><button class="arrivato" data-azione="arrivato">🏠 ' + (mio === 'F' ? 'Arrivata' : 'Arrivato') + '</button></div>';
   h += cardLettere();
+  h += cardNostroAnno();
+  h += cardAnnoFa();
   h += '<div id="meteo">' + htmlMeteo() + '</div>';
   h += cardDomanda();
 
@@ -630,7 +632,7 @@ function vPensieri() {
   var h = testa('Pensieri', scrittoOggi ? 'Hai già scritto oggi 🩷' : 'Scrivi il pensiero di oggi per ' + esc(nome(altro())));
   h += '<div class="scheda scrivi"><textarea id="bozza" maxlength="1000" placeholder="Cosa vuoi dire a ' + esc(nome(altro())) + '?"></textarea>' +
     '<div class="azioni">' + SPUNTI.map(function (s) { return '<button class="chip" data-spunto="' + s + '">' + s + '</button>'; }).join('') +
-    '<button class="bottone" data-azione="invia">Invia</button></div></div>';
+    '<button class="chip mic" data-azione="registra" aria-label="Nota vocale">🎙️</button><button class="bottone" data-azione="invia">Invia</button></div></div>';
   var l = lista('pensieri').slice(0, 80);
   h += '<div class="chat">';
   if (!l.length) h += '<div class="vuoto">Il primo pensiero lo scrivi tu? 🩷</div>';
@@ -639,7 +641,7 @@ function vPensieri() {
     var g = ymd(new Date(p.ts));
     if (g !== ultimoGiorno) { h += '<div class="giornata">' + (g === oggi ? 'Oggi' : esc(dataBella(g))) + '</div>'; ultimoGiorno = g; }
     var miaB = p.chi === mio, x = new Date(p.ts);
-    h += '<div class="bolla ' + (miaB ? 'mia' : 'sua') + '" data-pensiero="' + esc(p.id) + '">' + esc(p.testo) +
+    h += '<div class="bolla ' + (miaB ? 'mia' : 'sua') + '" data-pensiero="' + esc(p.id) + '">' + (p.audio ? '<button class="voce" data-audio="' + esc(p.audio) + '"><span class="play">▶︎</span> Nota vocale' + (p.audio === 'inviando' ? '…' : '') + '</button>' : '') + esc(p.testo) +
       '<div class="ora">' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0') +
       (miaB ? '<button class="mini" data-elimina="' + esc(p.id) + '">elimina</button>' : '<button class="mini" data-cuore="' + esc(p.id) + '">' + (p.cuore ? '🩷' : '♡') + '</button>') +
       '</div>' + (p.cuore && miaB ? '<span class="cuoricino">🩷</span>' : '') + '</div>';
@@ -670,6 +672,9 @@ function vInsieme() {
   if (s === 'domande') return vDomande();
   if (s === 'viaggi') return vViaggi();
   if (s === 'posti') return vPosti();
+  if (s === 'salvadanaio') return vSalvadanaio();
+  if (s === 'anno') return vAnno();
+  if (s === 'quiz') return vQuiz();
   if (s.indexOf('viaggio:') === 0) return vViaggio(trova('viaggi', s.slice(8)));
   var aperte = lista('liste').filter(function (x) { return !x.fatto; }).length;
   var bil = bilancio();
@@ -681,6 +686,8 @@ function vInsieme() {
     ['desideri', '✨', 'Desideri', plur(lista('desideri').filter(function (x) { return !x.fatto; }).length, 'idea', 'idee')],
     ['viaggi', '✈️', 'Viaggi', (function () { var v = viaggioAttivo(); if (!v) return plur(lista('viaggi').length, 'viaggio', 'viaggi'); var f = fase(v); return v.titolo + (f.quando === 'durante' ? ' · in corso' : ' ' + traGiorni(f.giorni)); })()],
     ['posti', '📍', 'I nostri posti', (function () { var p = lista('posti').filter(function (x) { return x.stato !== 'provare'; }); var c = p.filter(function (x) { return x.tipo === 'citta'; }).length; return plur(c, 'città', 'città') + ' · ' + plur(p.length - c, 'locale', 'locali'); })()],
+    ['salvadanaio', '🐷', 'Salvadanaio', (function () { var t = 0; lista('obiettivi').forEach(function (o) { if (!o.chiuso) t += versatoPer(o.id).tot; }); return lista('obiettivi').length ? euro(t) + ' da parte' : 'Risparmiate insieme'; })()],
+    ['anno', '🎁', 'Il nostro anno', 'Il ' + new Date().getFullYear() + ' in numeri'],
     ['date', '🎂', 'Date importanti', dateVicine ? plur(dateVicine, 'in arrivo', 'in arrivo') : plur(lista('date').length, 'data', 'date')],
     ['lettere', '💌', 'Lettere', (function () { var n = lettereDaLeggere().length; return n ? plur(n, 'da leggere', 'da leggere') : plur(lista('lettere').length, 'lettera', 'lettere'); })()],
     ['domande', '💬', 'Domande', plur(((stato.dati.domande || {}).storico || []).length, 'risposta insieme', 'risposte insieme')]
@@ -820,6 +827,8 @@ function moduloRicordo(r) {
   apriFoglio('<h3>' + (r.id ? 'Modifica ricordo' : 'Nuovo ricordo') + '</h3>' +
     '<label>Titolo</label><input class="campo" id="riTitolo" maxlength="120" placeholder="es. Prima cena a L\'Aquila" value="' + esc(r.titolo || '') + '">' +
     '<label>Data</label><input class="campo" type="date" id="riData" value="' + esc(r.data) + '">' +
+    '<label>Dove</label><select class="campo" id="riPosto"><option value="">—</option>' + lista('posti').filter(function (p) { return p.tipo === 'citta' && p.stato !== 'provare'; })
+      .sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); }).map(function (p) { return '<option value="' + esc(p.id) + '"' + (r.posto === p.id ? ' selected' : '') + '>' + esc(p.nome) + '</option>'; }).join('') + '</select>' +
     '<label>Racconto</label><textarea class="campo" id="riTesto" rows="5" maxlength="4000" placeholder="Cosa è successo, cosa vuoi ricordare…" style="resize:vertical">' + esc(r.testo || '') + '</textarea>' +
     '<label>Foto</label><button class="bottone secondario" id="riScegli" style="max-width:none;margin-top:0">📷 Aggiungi foto</button>' +
     '<input type="file" id="riFile" accept="image/*" multiple style="display:none"><div class="anteprimaFoto" id="riAnteprima"></div>' +
@@ -846,7 +855,7 @@ function moduloRicordo(r) {
       return f.id ? Promise.resolve(f.id) : api('caricaFoto', {dataUrl: f.dataUrl}).then(function (x) { memFoto[x.id] = f.dataUrl; return x.id; });
     });
     Promise.all(caricamenti).then(function (ids) {
-      var rec = {titolo: $('#riTitolo').value.trim(), data: $('#riData').value || oggiYmd(), testo: $('#riTesto').value.trim(), foto: ids.join(',')};
+      var rec = {titolo: $('#riTitolo').value.trim(), data: $('#riData').value || oggiYmd(), testo: $('#riTesto').value.trim(), foto: ids.join(','), posto: $('#riPosto').value};
       if (r.id) rec.id = r.id;
       chiudiFoglio(); return salvaRecord('Diario', 'diario', rec, 'Ricordo salvato 🩷');
     }).catch(function (e) { avviso(e.message); b.disabled = false; b.textContent = 'Salva'; });
@@ -1059,6 +1068,7 @@ function vDomande() {
   var D = stato.dati.domande || {}, h = testa('Domande', 'Una al giorno, per conoscersi ancora', true);
   h += cardDomanda();
   var st = D.storico || [];
+  h += '<button class="bottone secondario" data-azione="quizNuovo" style="max-width:none;margin:0 0 6px">🎯 Quanto mi conosci? Gioca</button>';
   h += '<div class="sezione-titolo">Le vostre risposte</div>';
   h += st.length ? st.map(function (x) {
     return '<div class="scheda domanda"><div class="tenue" style="font-size:13px">' + esc(dataBella(x.data, true)) + '</div><div class="testoDomanda">' + esc(x.domanda) + '</div>' +
@@ -1217,7 +1227,7 @@ function vPosti() {
     }).join('') : '<div class="scheda"><div class="vuoto">Nessun locale ancora.</div></div>';
   } else {
     h += '<div class="scheda">' + (provare.length ? provare.map(function (x) {
-      return rigaPosto(x).replace('</div></div>', '</div><button class="mini-bottone" data-ci-siamo="' + esc(x.id) + '">Ci siamo stati ✓</button></div>');
+      return rigaPosto(x).replace('</div></div>', '</div><a class="mini-bottone" href="' + esc(linkMappe(x)) + '" target="_blank" rel="noopener" aria-label="Apri in Mappe">🗺️</a><button class="mini-bottone" data-ci-siamo="' + esc(x.id) + '">Ci siamo stati ✓</button></div>');
     }).join('') : '<div class="vuoto">Aggiungete i posti che volete provare con il +.</div>') + '</div>';
   }
   return h + '<button class="piu" data-azione="nuovoPosto">+</button>';
@@ -1243,6 +1253,7 @@ function moduloPosto(x) {
     '<div id="poSoloStati"><label>Quando (facoltativo)</label><input class="campo" type="date" id="poData" value="' + esc(e.data || '') + '">' +
     '<label>Quanto ci è piaciuto</label><div class="cuori-voto" id="poVoto">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-v="' + n + '">❤️</button>'; }).join('') + '</div></div>' +
     '<label>Nota</label><input class="campo" id="poNota" maxlength="500" placeholder="es. la pizza col friariello, da tornarci" value="' + esc(e.nota || '') + '">' +
+    (x.id ? '<a class="link-mappe" href="' + esc(linkMappe(x)) + '" target="_blank" rel="noopener">🗺️ Apri in Mappe</a>' : '') +
     '<button class="bottone" id="poSalva" style="max-width:none;margin-top:16px">Salva</button>' +
     (x.id ? '<button class="bottone secondario" id="poElimina" style="max-width:none">Elimina</button>' : ''));
   function ev() {
@@ -1287,6 +1298,7 @@ function doveMangiamo() {
   var x = l[i];
   apriFoglio('<div class="centro"><div style="font-size:56px;margin:6px 0">' + iconaCat(x.categoria) + '</div><div class="tenue">' + esc(x.categoria || '') + (x.citta ? ' · ' + esc(x.citta) : '') + '</div>' +
     '<h3 style="margin:8px 0">' + esc(x.nome) + '</h3>' + cuoriVoto(x.voto) + (x.nota ? '<p class="tenue">' + esc(x.nota) + '</p>' : '') +
+    '<a class="link-mappe" href="' + esc(linkMappe(x)) + '" target="_blank" rel="noopener">🗺️ Apri in Mappe</a>' +
     '<button class="bottone" id="dmAncora" style="max-width:none;margin-top:12px">Estrai di nuovo</button></div>');
   $('#dmAncora').onclick = function () { chiudiFoglio(); doveMangiamo(); };
 }
@@ -1314,11 +1326,301 @@ function disegnaMappa() {
     punti.forEach(function (p) {
       var ll = [Number(p.lat), Number(p.lon)]; b.push(ll);
       L.marker(ll, {icon: L.divIcon({className: 'pin-posto', html: '🩷', iconSize: [26, 26], iconAnchor: [13, 13]})})
-        .addTo(mappaPosti).bindPopup('<b>' + esc(p.nome) + '</b>' + (p.data ? '<br>' + esc(meseAnno(p.data)) : ''));
+        .addTo(mappaPosti).bindPopup('<b>' + esc(p.nome) + '</b>' + (p.data ? '<br>' + esc(meseAnno(p.data)) : '') + (function () { var n = lista('diario').filter(function (r) { return r.posto === p.id; }).length; return '<br><button class="link" style="margin:4px 0 0;padding:0" data-citta="' + esc(p.id) + '">' + (n ? plur(n, 'ricordo', 'ricordi') + ' e foto' : 'Apri') + ' ›</button>'; })());
     });
     if (b.length > 1) mappaPosti.fitBounds(b, {padding: [24, 24], maxZoom: 9});
     else mappaPosti.setView(b[0] || [41.9, 12.5], b.length ? 8 : 5);
   }).catch(function () { box.innerHTML = '<div class="vuoto" style="padding:40px 0">La mappa non si è caricata. Riprova con la connessione.</div>'; });
+}
+
+/* ================= novità 3.2 ================= */
+
+/* ---------- apri in Mappe ---------- */
+function linkMappe(x) {
+  var q = String(x.nome) + (x.tipo !== 'citta' && x.citta ? ', ' + x.citta : '');
+  return 'https://maps.apple.com/?q=' + encodeURIComponent(q);
+}
+
+/* ---------- scheda di una città: ricordi, foto e locali ---------- */
+function schedaCitta(c) {
+  if (!c) return;
+  var ricordi = lista('diario').filter(function (r) { return r.posto === c.id; }).sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  var foto = [];
+  ricordi.forEach(function (r) { String(r.foto || '').split(',').filter(Boolean).forEach(function (f) { foto.push(f); }); });
+  var nomeL = String(c.nome).toLowerCase();
+  var locali = lista('posti').filter(function (p) { return p.tipo !== 'citta' && String(p.citta || '').toLowerCase() === nomeL; });
+  apriFoglio('<h3>📍 ' + esc(c.nome) + ' ' + cuoriVoto(c.voto) + '</h3>' +
+    '<p class="tenue" style="margin-top:0">' + (c.data ? 'Ci siete stati a ' + esc(meseAnno(c.data)) : 'Ci siete stati') + (c.nota ? ' · ' + esc(c.nota) : '') + '</p>' +
+    (foto.length ? '<div class="griglia-foto">' + foto.slice(0, 24).map(function (f) { return '<img data-foto="' + esc(f) + '" data-apri-foto="' + esc(f) + '" alt="">'; }).join('') + '</div>' : '') +
+    (ricordi.length ? '<label>Ricordi</label>' + ricordi.map(function (r) { return '<div class="riga" data-vai-ricordo="' + esc(r.id) + '"><span style="font-size:20px">📖</span><div class="cosa"><b>' + esc(r.titolo || 'Un ricordo') + '</b><span class="tenue">' + esc(dataBella(r.data, true)) + '</span></div></div>'; }).join('')
+      : '<p class="tenue" style="font-size:14px">Nessun ricordo collegato. Nel Diario, quando aggiungete un ricordo, scegliete "' + esc(c.nome) + '" in "Dove" e le foto compariranno qui.</p>') +
+    (locali.length ? '<label>Dove avete mangiato</label>' + locali.map(function (p) { return '<div class="riga"><span style="font-size:20px">' + iconaCat(p.categoria) + '</span><div class="cosa"><b>' + esc(p.nome) + ' ' + cuoriVoto(p.voto) + '</b></div></div>'; }).join('') : '') +
+    '<div class="due-bottoni"><a class="bottone secondario" href="' + esc(linkMappe(c)) + '" target="_blank" rel="noopener">🗺️ Apri in Mappe</a><button class="bottone secondario" id="ciModifica">✏️ Modifica</button></div>');
+  caricaImmagini();
+  $('#ciModifica').onclick = function () { chiudiFoglio(); moduloPosto(c); };
+  document.querySelectorAll('[data-apri-foto]').forEach(function (i) { i.onclick = function () { if (i.src) apriFotoGrande(i.src); }; });
+  document.querySelectorAll('[data-vai-ricordo]').forEach(function (r) { r.onclick = function () { chiudiFoglio(); vai('insieme', 'diario'); moduloRicordo(trova('diario', r.dataset.vaiRicordo)); }; });
+}
+
+/* ---------- sono arrivato/a ---------- */
+function sonoArrivato() {
+  var mio = leggi('chi'), parola = mio === 'F' ? 'arrivata' : 'arrivato';
+  var posti = ['a casa', 'a Caserta', 'a L\'Aquila', mio === 'F' ? 'a scuola' : 'in Accademia', 'in stazione', 'al lavoro'];
+  apriFoglio('<h3>🏠 Sono ' + parola + '</h3><p class="tenue" style="margin-top:0">' + esc(nome(altro())) + ' riceve subito una notifica.</p>' +
+    '<div class="arrivi">' + posti.map(function (p) { return '<button data-dove="' + esc(p.replace(/^(a|in|al) /, '')) + '" data-frase="' + esc(p) + '">' + esc(p.charAt(0).toUpperCase() + p.slice(1)) + '</button>'; }).join('') + '</div>' +
+    '<label>Oppure scrivi dove</label><input class="campo" id="arDove" maxlength="60" placeholder="es. dai miei">' +
+    '<button class="bottone" id="arInvia" style="max-width:none;margin-top:14px">Avvisa ' + esc(nome(altro())) + '</button>');
+  function invia(dove) {
+    chiudiFoglio(); cuori();
+    api('arrivato', {dove: dove}).then(function () { avviso(nome(altro()) + ' sa che sei ' + parola + ' 🩷'); }).catch(function (e) { avviso(e.message); });
+  }
+  document.querySelectorAll('.arrivi button').forEach(function (b) { b.onclick = function () { invia(b.dataset.dove); }; });
+  $('#arInvia').onclick = function () { invia($('#arDove').value.trim()); };
+}
+
+/* ---------- note vocali ---------- */
+var registrazione = null;
+function registraVoce() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { avviso('Questo telefono non permette di registrare dall\'app'); return; }
+  navigator.mediaDevices.getUserMedia({audio: true}).then(function (flusso) {
+    var tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0];
+    var rec = tipo ? new MediaRecorder(flusso, {mimeType: tipo}) : new MediaRecorder(flusso);
+    var pezzi = [], inizio = Date.now(), annullata = false, timer;
+    registrazione = rec;
+    apriFoglio('<div class="centro"><div class="mic-on">🎙️</div><div class="tempo-voce" id="voTempo">0:00</div><p class="tenue">Sto registrando per ' + esc(nome(altro())) + ' (massimo 2 minuti)</p>' +
+      '<button class="bottone" id="voInvia" style="max-width:none">Invia</button><button class="bottone secondario" id="voAnnulla" style="max-width:none">Annulla</button></div>');
+    $('.velo').onclick = null;
+    function fine() { clearInterval(timer); flusso.getTracks().forEach(function (t) { t.stop(); }); registrazione = null; }
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) pezzi.push(e.data); };
+    rec.onstop = function () {
+      fine();
+      if (annullata) return;
+      var blob = new Blob(pezzi, {type: rec.mimeType || tipo || 'audio/mp4'});
+      if (blob.size < 1500) { avviso('Registrazione troppo corta'); return; }
+      inviaVoce(blob);
+    };
+    timer = setInterval(function () {
+      var s = Math.floor((Date.now() - inizio) / 1000); var el = $('#voTempo'); if (el) el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      if (s >= 120 && rec.state === 'recording') { chiudiFoglio(); rec.stop(); }
+    }, 250);
+    rec.start();
+    $('#voInvia').onclick = function () { chiudiFoglio(); if (rec.state === 'recording') rec.stop(); };
+    $('#voAnnulla').onclick = function () { annullata = true; chiudiFoglio(); if (rec.state === 'recording') rec.stop(); else fine(); };
+  }).catch(function () { avviso('Serve il permesso del microfono: Impostazioni → Safari → Microfono'); });
+}
+function inviaVoce(blob) {
+  var tmp = {id: 'tmp' + Date.now(), chi: leggi('chi'), testo: '', ts: new Date().toISOString(), cuore: '', audio: 'inviando'};
+  stato.dati.pensieri = [tmp].concat(lista('pensieri')); disegna();
+  var fr = new FileReader();
+  fr.onload = function () {
+    var url = fr.result;
+    api('caricaAudio', {dataUrl: url}).then(function (x) { memFoto[x.id] = url; tmp.audio = x.id; return api('inviaPensiero', {audio: x.id}); })
+      .then(function () { avviso('Nota vocale inviata a ' + nome(altro()) + ' 🩷'); })
+      .catch(function (e) { avviso(e.message); stato.dati.pensieri = lista('pensieri').filter(function (p) { return p !== tmp; }); disegna(); });
+  };
+  fr.readAsDataURL(blob);
+}
+var audioInCorso = null;
+function suonaVoce(btn) {
+  var id = btn.dataset.audio;
+  if (!id || id === 'inviando') return;
+  if (audioInCorso) { var era = audioInCorso.id; audioInCorso.a.pause(); audioInCorso.btn.classList.remove('suona'); audioInCorso = null; if (era === id) return; }
+  btn.classList.add('carica-voce');
+  prendiFoto(id).then(function (u) {
+    var p = u.split(','), m = /data:([^;]+)/.exec(p[0]), bin = atob(p[1]), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var a = new Audio(URL.createObjectURL(new Blob([arr], {type: m ? m[1] : 'audio/mp4'})));
+    btn.classList.remove('carica-voce'); btn.classList.add('suona');
+    audioInCorso = {id: id, a: a, btn: btn};
+    a.onended = function () { btn.classList.remove('suona'); audioInCorso = null; };
+    return a.play();
+  }).catch(function () { btn.classList.remove('carica-voce', 'suona'); audioInCorso = null; avviso('Non riesco a riprodurre la nota vocale'); });
+}
+
+/* ---------- salvadanaio ---------- */
+function versatoPer(id) {
+  var t = {tot: 0, R: 0, F: 0};
+  lista('versamenti').forEach(function (v) { if (v.obiettivoId === id) { var n = Number(v.importo) || 0; t.tot += n; t[v.creatoDa === 'F' ? 'F' : 'R'] += n; } });
+  return t;
+}
+function vSalvadanaio() {
+  var h = testa('Salvadanaio', 'Risparmiare insieme per le cose belle', true);
+  var ob = lista('obiettivi').slice().sort(function (a, b) { return (a.chiuso ? 1 : 0) - (b.chiuso ? 1 : 0) || String(a.scadenza || '9').localeCompare(String(b.scadenza || '9')); });
+  var tot = 0; ob.forEach(function (o) { if (!o.chiuso) tot += versatoPer(o.id).tot; });
+  if (ob.length) h += '<div class="scheda centro"><div class="etichetta">Messi da parte</div><div class="numero-grande">' + euro(tot) + '</div></div>';
+  h += ob.length ? ob.map(function (o) {
+    var v = versatoPer(o.id), meta = Number(o.obiettivo) || 0, perc = meta ? Math.min(100, Math.round(v.tot / meta * 100)) : 0;
+    var sotto = '';
+    if (meta && v.tot >= meta) sotto = 'Obiettivo raggiunto! 🎉';
+    else if (meta && o.scadenza) {
+      var gg = giorniTra(new Date(), d(o.scadenza)), mesi = Math.max(1, Math.ceil(gg / 30.4));
+      sotto = gg >= 0 ? 'Mancano ' + euro(meta - v.tot) + ' · circa ' + euro((meta - v.tot) / mesi) + ' al mese fino al ' + dataBella(o.scadenza, true) : 'Scaduto il ' + dataBella(o.scadenza, true);
+    } else if (meta) sotto = 'Mancano ' + euro(meta - v.tot);
+    return '<div class="scheda salvadanaio' + (o.chiuso ? ' chiuso' : '') + '" data-obiettivo="' + esc(o.id) + '"><div class="sd-testa"><span class="sd-em">' + esc(o.emoji || '🐷') + '</span><div class="cosa"><b>' + esc(o.titolo) + '</b>' +
+      '<span class="tenue">' + euro(v.tot) + (meta ? ' di ' + euro(meta) : '') + '</span></div>' + (meta ? '<b class="sd-perc">' + perc + '%</b>' : '') + '</div>' +
+      (meta ? '<div class="sd-barra"><i style="width:' + perc + '%"></i></div>' : '') +
+      '<div class="sd-piede"><span class="tenue">' + esc(sotto) + '</span></div>' +
+      '<div class="sd-chi"><span><i class="pallino p-R"></i>Riccardo ' + euro(v.R) + '</span><span><i class="pallino p-F"></i>Federica ' + euro(v.F) + '</span></div>' +
+      (o.chiuso ? '' : '<button class="mini-bottone" data-versa="' + esc(o.id) + '">+ Metti da parte</button>') + '</div>';
+  }).join('') : '<div class="scheda vuoto">Create il primo obiettivo con il +: la casa a L\'Aquila, il prossimo viaggio, un regalo…</div>';
+  return h + '<button class="piu" data-azione="nuovoObiettivo">+</button>';
+}
+function moduloObiettivo(o) {
+  o = o || {emoji: '🐷'};
+  var emo = ['🐷', '🏠', '✈️', '🎁', '💍', '🚗', '🎄', '🏖️'], e = o.emoji || '🐷';
+  apriFoglio('<h3>' + (o.id ? 'Modifica obiettivo' : 'Nuovo obiettivo') + '</h3>' +
+    '<div class="chips" id="obEm">' + emo.map(function (x) { return '<button data-v="' + x + '">' + x + '</button>'; }).join('') + '</div>' +
+    '<label>Per cosa</label><input class="campo" id="obTitolo" maxlength="80" placeholder="es. Casa a L\'Aquila" value="' + esc(o.titolo || '') + '">' +
+    '<label>Quanto vi serve (€)</label><input class="campo" id="obMeta" inputmode="decimal" placeholder="es. 1200" value="' + esc(o.obiettivo || '') + '">' +
+    '<label>Entro quando (facoltativo)</label><input class="campo" type="date" id="obData" value="' + esc(o.scadenza || '') + '">' +
+    (o.id ? '<label class="interruttore">Obiettivo completato <input type="checkbox" id="obChiuso"' + (o.chiuso ? ' checked' : '') + '></label>' : '') +
+    '<button class="bottone" id="obSalva" style="max-width:none;margin-top:16px">Salva</button>' +
+    (o.id ? '<button class="bottone secondario" id="obElimina" style="max-width:none">Elimina</button>' : ''));
+  function ev() { document.querySelectorAll('#obEm button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === e); }); }
+  ev(); $('#obEm').onclick = function (y) { var b = y.target.closest('button'); if (b) { e = b.dataset.v; ev(); } };
+  $('#obSalva').onclick = function () {
+    var t = $('#obTitolo').value.trim(); if (!t) { avviso('Scrivi per cosa risparmiate'); return; }
+    var rec = {titolo: t, emoji: e, obiettivo: Number(String($('#obMeta').value).replace(',', '.')) || 0, scadenza: $('#obData').value, chiuso: o.id ? $('#obChiuso').checked : false};
+    if (o.id) rec.id = o.id;
+    chiudiFoglio(); salvaRecord('Obiettivi', 'obiettivi', rec, 'Salvato 🐷');
+  };
+  if (o.id) $('#obElimina').onclick = function () { if (confirm('Eliminare l\'obiettivo e tutti i suoi movimenti?')) { chiudiFoglio(); stato.dati.versamenti = lista('versamenti').filter(function (v) { return v.obiettivoId !== o.id; }); eliminaRecord('Obiettivi', 'obiettivi', o.id); } };
+}
+function moduloVersamento(o) {
+  var segno = 1;
+  apriFoglio('<h3>' + esc(o.emoji || '🐷') + ' ' + esc(o.titolo) + '</h3>' +
+    '<div class="chips" id="veSegno"><button data-v="1" class="on">➕ Metto da parte</button><button data-v="-1">➖ Prendo</button></div>' +
+    '<label>Quanto (€)</label><input class="campo" id="veImporto" inputmode="decimal" placeholder="es. 50">' +
+    '<label>Nota (facoltativa)</label><input class="campo" id="veNota" maxlength="200" placeholder="es. stipendio di dicembre">' +
+    '<button class="bottone" id="veSalva" style="max-width:none;margin-top:16px">Salva</button>' +
+    '<button class="bottone secondario" id="veStorico" style="max-width:none">Movimenti e modifica</button>');
+  $('#veSegno').onclick = function (y) { var b = y.target.closest('button'); if (!b) return; segno = Number(b.dataset.v); document.querySelectorAll('#veSegno button').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+  $('#veSalva').onclick = function () {
+    var n = Number(String($('#veImporto').value).replace(',', '.')); if (!(n > 0)) { avviso('Scrivi quanto'); return; }
+    chiudiFoglio(); if (segno > 0) cuori();
+    salvaRecord('Versamenti', 'versamenti', {obiettivoId: o.id, importo: segno * n, data: oggiYmd(), nota: $('#veNota').value.trim()}, segno > 0 ? 'Messi da parte ' + euro(n) + ' 🐷' : 'Segnato');
+  };
+  $('#veStorico').onclick = function () { schedaObiettivo(o); };
+  setTimeout(function () { var i = $('#veImporto'); if (i) i.focus(); }, 50);
+}
+function schedaObiettivo(o) {
+  var l = lista('versamenti').filter(function (v) { return v.obiettivoId === o.id; }).sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  apriFoglio('<h3>' + esc(o.emoji || '🐷') + ' ' + esc(o.titolo) + '</h3>' +
+    (l.length ? l.map(function (v) {
+      return '<div class="riga"><i class="pallino p-' + (v.creatoDa === 'F' ? 'F' : 'R') + '"></i><div class="cosa"><b>' + (Number(v.importo) < 0 ? '−' : '+') + euro(Math.abs(v.importo)) + '</b><span class="tenue">' +
+        esc(nome(v.creatoDa)) + ' · ' + esc(dataBella(v.data, true)) + (v.nota ? ' · ' + esc(v.nota) : '') + '</span></div>' +
+        (v.creatoDa === leggi('chi') ? '<button class="mini-bottone" data-togli-versamento="' + esc(v.id) + '">Elimina</button>' : '') + '</div>';
+    }).join('') : '<div class="vuoto">Nessun movimento ancora.</div>') +
+    '<button class="bottone secondario" id="sdModifica" style="max-width:none;margin-top:14px">✏️ Modifica obiettivo</button>');
+  $('#sdModifica').onclick = function () { moduloObiettivo(o); };
+  document.querySelectorAll('[data-togli-versamento]').forEach(function (b) { b.onclick = function () { if (confirm('Eliminare questo movimento?')) { chiudiFoglio(); eliminaRecord('Versamenti', 'versamenti', b.dataset.togliVersamento); } }; });
+}
+
+/* ---------- un anno fa oggi ---------- */
+function cardAnnoFa() {
+  var oggi = new Date(), md = oggiYmd().slice(5), anno = oggi.getFullYear(), trovati = [];
+  lista('diario').forEach(function (r) { if (r.data && r.data.slice(5) === md && Number(r.data.slice(0, 4)) < anno) trovati.push({anni: anno - Number(r.data.slice(0, 4)), titolo: r.titolo || 'Un ricordo', testo: r.testo, foto: String(r.foto || '').split(',').filter(Boolean)[0], vai: 'insieme/diario', peso: 3}); });
+  lista('posti').forEach(function (p) { if (p.data && p.data.slice(5) === md && Number(p.data.slice(0, 4)) < anno) trovati.push({anni: anno - Number(p.data.slice(0, 4)), titolo: (p.tipo === 'citta' ? 'Eravate a ' : 'Avete mangiato da ') + p.nome, vai: 'insieme/posti', peso: 2}); });
+  lista('eventi').forEach(function (e) {
+    if (e.tipo !== 'insieme' || !e.inizio) return;
+    for (var a = Number(e.inizio.slice(0, 4)); a < anno; a++) { var g = a + '-' + md; if (g >= e.inizio && g <= (e.fine || e.inizio)) trovati.push({anni: anno - a, titolo: 'Eravate insieme: ' + (e.titolo || ''), vai: 'calendario', peso: 1}); }
+  });
+  lista('pensieri').forEach(function (p) { var g = ymd(new Date(p.ts)); if (g.slice(5) === md && Number(g.slice(0, 4)) < anno && p.testo) trovati.push({anni: anno - Number(g.slice(0, 4)), titolo: nome(p.chi) + ' scriveva: “' + p.testo.slice(0, 120) + '”', vai: 'pensieri', peso: 0}); });
+  if (!trovati.length) return '';
+  trovati.sort(function (a, b) { return b.peso - a.peso || a.anni - b.anni; });
+  var x = trovati[0];
+  return '<div class="scheda anno-fa" data-vai="' + x.vai + '">' + (x.foto ? '<img data-foto="' + esc(x.foto) + '" alt="">' : '') +
+    '<div><div class="etichetta">' + (x.anni === 1 ? 'Un anno fa oggi' : x.anni + ' anni fa oggi') + '</div><b>' + esc(x.titolo) + '</b>' +
+    (x.testo ? '<div class="tenue">' + esc(String(x.testo).slice(0, 90)) + '</div>' : '') + (trovati.length > 1 ? '<div class="tenue" style="font-size:12px">e altri ' + (trovati.length - 1) + ' ricordi di questo giorno</div>' : '') + '</div></div>';
+}
+
+/* ---------- il nostro anno ---------- */
+function anniConDati() {
+  var a = {}, ora = new Date().getFullYear();
+  a[ora] = 1;
+  lista('diario').concat(lista('posti')).forEach(function (x) { if (x.data) a[x.data.slice(0, 4)] = 1; });
+  return Object.keys(a).map(Number).filter(function (x) { return x >= 2023 && x <= ora; }).sort(function (x, y) { return y - x; });
+}
+function vAnno() {
+  var anni = anniConDati(), A = stato.annoScelto || anni[0], S = String(A);
+  var inAnno = function (s) { return s && String(s).slice(0, 4) === S; };
+  var citta = lista('posti').filter(function (p) { return p.tipo === 'citta' && p.stato !== 'provare' && inAnno(p.data); });
+  var locali = lista('posti').filter(function (p) { return p.tipo !== 'citta' && p.stato !== 'provare' && inAnno(p.data); });
+  var ricordi = lista('diario').filter(function (r) { return inAnno(r.data); });
+  var foto = []; ricordi.forEach(function (r) { String(r.foto || '').split(',').filter(Boolean).forEach(function (f) { foto.push(f); }); });
+  var giorniInsieme = {};
+  lista('eventi').forEach(function (e) {
+    if (e.tipo !== 'insieme' || !e.inizio) return;
+    for (var x = d(e.inizio), f = d(e.fine || e.inizio); x <= f; x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1)) if (x.getFullYear() === A) giorniInsieme[ymd(x)] = 1;
+  });
+  var viaggi = lista('viaggi').filter(function (v) { return inAnno(v.inizio); });
+  var pens = lista('pensieri').filter(function (p) { return inAnno(ymd(new Date(p.ts))); });
+  var cuoriN = pens.filter(function (p) { return p.cuore; }).length;
+  var spese = 0; lista('spese').forEach(function (s) { if (inAnno(s.data) && s.perChi === 'E') spese += Number(s.importo) || 0; });
+  var risp = ((stato.dati.domande || {}).storico || []).filter(function (x) { return inAnno(x.data); }).length;
+  var lettere = lista('lettere').filter(function (l) { return inAnno(l.creato); }).length;
+  var risparmio = 0; lista('versamenti').forEach(function (v) { if (inAnno(v.data)) risparmio += Number(v.importo) || 0; });
+  var catTop = {}; locali.forEach(function (p) { catTop[p.categoria] = (catTop[p.categoria] || 0) + 1; });
+  var top = Object.keys(catTop).sort(function (a, b) { return catTop[b] - catTop[a]; })[0];
+  var inizio = d(stato.dati.inizio), fineA = A < new Date().getFullYear() ? new Date(A, 11, 31) : new Date();
+  var totGiorni = giorniTra(inizio, fineA);
+  var c = [];
+  c.push(['🩷', totGiorni.toLocaleString('it-IT'), 'giorni insieme ' + (A < new Date().getFullYear() ? 'a fine ' + A : 'fino a oggi')]);
+  if (Object.keys(giorniInsieme).length) c.push(['📅', Object.keys(giorniInsieme).length, 'giorni passati vicini nel ' + A]);
+  if (citta.length) c.push(['🗺️', citta.length, (citta.length === 1 ? 'città' : 'città') + ' visitate: ' + citta.map(function (x) { return x.nome; }).join(', ')]);
+  if (viaggi.length) c.push(['✈️', viaggi.length, (viaggi.length === 1 ? 'viaggio: ' : 'viaggi: ') + viaggi.map(function (v) { return v.titolo; }).join(', ')]);
+  if (locali.length) c.push(['🍽️', locali.length, 'locali segnati' + (top ? ', soprattutto ' + top.toLowerCase() : '')]);
+  if (ricordi.length) c.push(['📖', ricordi.length, (ricordi.length === 1 ? 'ricordo' : 'ricordi') + ' nel diario, con ' + plur(foto.length, 'foto', 'foto')]);
+  if (pens.length) c.push(['💬', pens.length >= 200 ? '200+' : pens.length, 'pensieri scambiati e ' + plur(cuoriN, 'cuore', 'cuori')]);
+  if (risp) c.push(['❓', risp, 'domande del giorno a cui avete risposto tutti e due']);
+  if (lettere) c.push(['💌', lettere, lettere === 1 ? 'lettera scritta' : 'lettere scritte']);
+  if (spese) c.push(['💶', euro(spese), 'spesi insieme']);
+  if (risparmio > 0) c.push(['🐷', euro(risparmio), 'messi da parte nel salvadanaio']);
+  var h = testa('Il nostro ' + A, 'Il vostro anno in un colpo d\'occhio', true);
+  if (anni.length > 1) h += '<div class="chips">' + anni.map(function (a) { return '<button data-anno="' + a + '" class="' + (a === A ? 'on' : '') + '">' + a + '</button>'; }).join('') + '</div>';
+  h += '<div class="storia">' + c.map(function (x, i) { return '<div class="pagina p' + (i % 5) + '"><span class="em">' + x[0] + '</span><b>' + esc(String(x[1])) + '</b><span>' + esc(x[2]) + '</span></div>'; }).join('') + '</div>';
+  if (foto.length) h += '<div class="sezione-titolo">Le foto del ' + A + '</div><div class="scheda"><div class="griglia-foto">' + foto.slice(0, 18).map(function (f) { return '<img data-foto="' + esc(f) + '" data-grande="1" alt="">'; }).join('') + '</div></div>';
+  if (c.length < 4) h += '<div class="scheda vuoto">Più cose segnate nell\'app (posti con la data, ricordi, viaggi), più questo riepilogo si riempie.</div>';
+  return h;
+}
+function cardNostroAnno() {
+  var o = new Date(), m = o.getMonth(), g = o.getDate();
+  if (!((m === 11 && g >= 15) || (m === 0 && g <= 15))) return '';
+  var A = m === 11 ? o.getFullYear() : o.getFullYear() - 1;
+  return '<button class="scheda nostro-anno" data-vai-anno="' + A + '"><span>🎁</span><div><b>Il nostro ' + A + '</b><div>Guardate insieme il vostro anno</div></div></button>';
+}
+
+/* ---------- quiz: quanto mi conosci ---------- */
+function vQuiz() {
+  var st = ((stato.dati.domande || {}).storico || []), lui = altro(), mio = leggi('chi');
+  var h = testa('Quanto mi conosci?', 'Indovina cosa ha risposto ' + esc(nome(lui)), true);
+  var buone = st.filter(function (x) { return x[lui] && x[lui].trim(); });
+  if (buone.length < 3) return h + '<div class="scheda vuoto">Servono almeno 3 domande del giorno a cui avete risposto tutti e due. Ne avete ' + buone.length + ': rispondete anche nei prossimi giorni 🩷</div>';
+  var Q = stato.quiz;
+  if (!Q || Q.fine === undefined) {
+    var giro = buone.slice().sort(function () { return Math.random() - .5; }).slice(0, Math.min(5, buone.length));
+    Q = stato.quiz = {giro: giro, i: 0, punti: 0, fine: false, scelta: null};
+  }
+  if (Q.fine) {
+    var rec = Number(leggi('quizRecord') || 0);
+    if (Q.punti > rec) scrivi('quizRecord', Q.punti);
+    var frase = Q.punti === Q.giro.length ? 'Perfetto! Conosci ' + nome(lui) + ' a memoria 🩷' : Q.punti >= Q.giro.length / 2 ? 'Niente male! 💕' : 'C\'è ancora da scoprire 😄';
+    return h + '<div class="scheda centro"><div style="font-size:56px">' + (Q.punti === Q.giro.length ? '🏆' : '🎯') + '</div><div class="numero-grande">' + Q.punti + ' / ' + Q.giro.length + '</div><p>' + esc(frase) + '</p>' +
+      '<p class="tenue">Il tuo record: ' + Math.max(rec, Q.punti) + '</p><button class="bottone" data-azione="quizAncora" style="max-width:none">Gioca ancora</button></div>';
+  }
+  var x = Q.giro[Q.i];
+  if (!Q.opzioni) {
+    var altre = buone.filter(function (y) { return y !== x && y[lui] !== x[lui]; }).map(function (y) { return y[lui]; }).sort(function () { return Math.random() - .5; }).slice(0, 2);
+    Q.opzioni = [x[lui]].concat(altre).sort(function () { return Math.random() - .5; });
+  }
+  h += '<div class="scheda domanda"><div class="tenue" style="font-size:13px">Domanda ' + (Q.i + 1) + ' di ' + Q.giro.length + ' · ' + Q.punti + ' punti</div><div class="testoDomanda">' + esc(x.domanda) + '</div>' +
+    '<div class="tenue" style="margin-bottom:8px">Cosa ha risposto ' + esc(nome(lui)) + '?</div><div class="opzioni-quiz">' +
+    Q.opzioni.map(function (o, i) {
+      var cl = Q.scelta === null ? '' : (o === x[lui] ? ' giusta' : (i === Q.scelta ? ' sbagliata' : ''));
+      return '<button data-quiz="' + i + '" class="' + cl + '"' + (Q.scelta !== null ? ' disabled' : '') + '>' + esc(o) + '</button>';
+    }).join('') + '</div>' +
+    (Q.scelta !== null ? '<div class="tenue" style="margin-top:10px">Tu avevi risposto: ' + esc(x[mio] || '') + '</div><button class="bottone" data-azione="quizAvanti" style="max-width:none;margin-top:12px">' + (Q.i + 1 < Q.giro.length ? 'Avanti' : 'Vedi il risultato') + '</button>' : '') + '</div>';
+  return h;
 }
 
 /* ---------- tira giù per aggiornare ---------- */
@@ -1532,6 +1834,12 @@ function collega() {
       if (az === 'nuovoRicordo') moduloRicordo();
       if (az === 'nuovoDesiderio') moduloDesiderio();
       if (az === 'nuovoPosto') moduloPosto();
+      if (az === 'nuovoObiettivo') moduloObiettivo();
+      if (az === 'arrivato') sonoArrivato();
+      if (az === 'registra') registraVoce();
+      if (az === 'quizNuovo') { stato.quiz = null; vai('insieme', 'quiz'); }
+      if (az === 'quizAncora') { stato.quiz = null; disegna(); }
+      if (az === 'quizAvanti') { var Qz = stato.quiz; Qz.i++; Qz.scelta = null; Qz.opzioni = null; if (Qz.i >= Qz.giro.length) Qz.fine = true; disegna(); window.scrollTo(0, 0); }
       if (az === 'doveMangiamo') doveMangiamo();
       if (az === 'nuovaData') moduloData();
       if (az === 'nuovoDoc') moduloDoc();
@@ -1573,7 +1881,15 @@ function collega() {
     if ((el = t.closest('[data-tab-posti]'))) { stato.tabPosti = el.dataset.tabPosti; disegna(); return; }
     if ((el = t.closest('[data-cat-posti]'))) { stato.catPosti = el.dataset.catPosti; disegna(); return; }
     if ((el = t.closest('[data-ci-siamo]'))) { var po = trova('posti', el.dataset.ciSiamo); if (po) { var oggiP = new Date(); salvaRecord('Posti', 'posti', {id: po.id, stato: 'stati', data: oggiP.getFullYear() + '-' + String(oggiP.getMonth() + 1).padStart(2, '0') + '-' + String(oggiP.getDate()).padStart(2, '0')}, 'Spostato tra i posti visitati 📍'); } return; }
-    if ((el = t.closest('[data-posto]'))) { moduloPosto(trova('posti', el.dataset.posto)); return; }
+    if ((el = t.closest('[data-audio]'))) { suonaVoce(el); return; }
+    if ((el = t.closest('[data-versa]'))) { moduloVersamento(trova('obiettivi', el.dataset.versa)); return; }
+    if ((el = t.closest('[data-obiettivo]'))) { schedaObiettivo(trova('obiettivi', el.dataset.obiettivo)); return; }
+    if ((el = t.closest('[data-anno]'))) { stato.annoScelto = Number(el.dataset.anno); disegna(); return; }
+    if ((el = t.closest('[data-vai-anno]'))) { stato.annoScelto = Number(el.dataset.vaiAnno); vai('insieme', 'anno'); return; }
+    if ((el = t.closest('[data-quiz]'))) { var Qq = stato.quiz; if (Qq && Qq.scelta === null) { Qq.scelta = Number(el.dataset.quiz); var xq = Qq.giro[Qq.i]; if (Qq.opzioni[Qq.scelta] === xq[altro()]) { Qq.punti++; cuori(); } disegna(); } return; }
+    if ((el = t.closest('[data-citta]'))) { schedaCitta(trova('posti', el.dataset.citta)); return; }
+    if (t.closest('a[href]')) return;
+    if ((el = t.closest('[data-posto]'))) { var pp = trova('posti', el.dataset.posto); if (pp && pp.tipo === 'citta' && pp.stato !== 'provare') schedaCitta(pp); else moduloPosto(pp); return; }
     if ((el = t.closest('[data-filtro]'))) { stato.filtroDesideri = el.dataset.filtro; disegna(); return; }
     if ((el = t.closest('[data-spunta-des]'))) { var de = trova('desideri', el.dataset.spuntaDes); if (de) salvaRecord('Desideri', 'desideri', {id: de.id, fatto: !de.fatto}); return; }
     if (t.closest('a')) return;

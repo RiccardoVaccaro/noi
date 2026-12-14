@@ -334,6 +334,65 @@ header.testa .sx { display: flex; align-items: center; min-width: 0; }
 .riga .mini-bottone { flex: none; padding: 7px 10px; font-size: 13px; }
 [hidden] { display: none !important; }
 .tiles-scure { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+
+/* ---------- 3.2 ---------- */
+.riga-penso { display: flex; gap: 10px; }
+.riga-penso .penso { flex: 1; min-width: 0; }
+.arrivato { flex: none; border: 0; border-radius: var(--r); padding: 0 16px; font-size: 15px; font-weight: 700; background: var(--carta); color: var(--testo); box-shadow: var(--ombra); margin-bottom: 14px; }
+.arrivi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.arrivi button { border: 1.5px solid var(--linea); background: var(--carta); color: var(--testo); border-radius: 14px; padding: 13px 8px; font-weight: 600; font-size: 15px; }
+.scrivi .azioni .mic { font-size: 18px; }
+.voce { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 99px; padding: 8px 14px 8px 10px; font-weight: 650; font-size: 15px; background: rgba(255,255,255,.22); color: inherit; margin-bottom: 4px; }
+.bolla.sua .voce { background: var(--rosa-chiaro); color: var(--rosa-scuro); }
+.voce .play { display: inline-flex; width: 26px; height: 26px; border-radius: 99px; align-items: center; justify-content: center; background: rgba(255,255,255,.35); font-size: 12px; }
+.bolla.sua .voce .play { background: var(--rosa-scuro); color: #fff; }
+.voce.suona .play { animation: battito 1s ease-in-out infinite; }
+.voce.carica-voce { opacity: .6; }
+@keyframes battito { 50% { transform: scale(1.25); } }
+.mic-on { font-size: 64px; margin: 10px 0 4px; animation: battito 1.2s ease-in-out infinite; }
+.tempo-voce { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--rosa-scuro); }
+.numero-grande { font-size: 40px; font-weight: 800; color: var(--rosa-scuro); letter-spacing: -.02em; margin: 4px 0; }
+.salvadanaio .sd-testa { display: flex; align-items: center; gap: 12px; }
+.salvadanaio .sd-em { font-size: 32px; }
+.salvadanaio .cosa { flex: 1; min-width: 0; }
+.salvadanaio .cosa b { display: block; font-size: 17px; }
+.salvadanaio .cosa .tenue { font-size: 14px; }
+.sd-perc { font-size: 20px; color: var(--rosa-scuro); }
+.sd-barra { height: 12px; border-radius: 99px; background: var(--rosa-tenue); margin: 12px 0 6px; overflow: hidden; }
+.sd-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #F497B4, #D6567F); transition: width .6s; }
+.sd-piede { font-size: 13px; }
+.sd-chi { display: flex; gap: 16px; font-size: 13px; margin: 8px 0 10px; color: var(--tenue); }
+.sd-chi span { display: flex; align-items: center; gap: 6px; }
+.salvadanaio.chiuso { opacity: .6; }
+.anno-fa { display: flex; align-items: center; gap: 14px; cursor: pointer; background: linear-gradient(135deg, var(--carta), var(--rosa-tenue)); }
+.anno-fa img { width: 72px; height: 72px; object-fit: cover; border-radius: 14px; flex: none; background: var(--rosa-chiaro); }
+.anno-fa b { display: block; margin: 2px 0; }
+.nostro-anno { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left; color: #fff; background: linear-gradient(135deg, #B07CC6, #D6567F); }
+.nostro-anno span { font-size: 36px; }
+.nostro-anno b { font-size: 18px; display: block; }
+.storia { display: grid; gap: 12px; }
+.storia .pagina { border-radius: var(--r); padding: 22px 20px; color: #fff; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--ombra); }
+.storia .pagina .em { font-size: 30px; }
+.storia .pagina b { font-size: 42px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.storia .pagina span:last-child { font-size: 16px; opacity: .95; }
+.pagina.p0 { background: linear-gradient(135deg, #F497B4, #D6567F); }
+.pagina.p1 { background: linear-gradient(135deg, #B07CC6, #7B5BA6); }
+.pagina.p2 { background: linear-gradient(135deg, #6C8EBF, #4A6A9E); }
+.pagina.p3 { background: linear-gradient(135deg, #E8A15C, #D6567F); }
+.pagina.p4 { background: linear-gradient(135deg, #5DB39A, #3C8C7A); }
+.opzioni-quiz { display: grid; gap: 8px; }
+.opzioni-quiz button { text-align: left; border: 1.5px solid var(--linea); background: var(--carta); color: var(--testo); border-radius: 14px; padding: 13px 14px; font-size: 15px; font-weight: 600; }
+.opzioni-quiz button.giusta { border-color: #4CAF7A; background: #E3F4E8; color: #2E7D4F; }
+.opzioni-quiz button.sbagliata { border-color: #E57373; background: #FDE2E1; color: #B3261E; }
+.opzioni-quiz button:disabled { opacity: 1; }
+.due-bottoni { display: flex; gap: 8px; margin-top: 16px; }
+.due-bottoni .bottone { flex: 1; margin: 0; text-align: center; text-decoration: none; font-size: 15px; padding: 13px 8px; }
+.link-mappe { display: block; text-align: center; margin-top: 14px; color: var(--rosa-scuro); font-weight: 650; text-decoration: none; }
+a.mini-bottone { text-decoration: none; }
+@media (prefers-color-scheme: dark) {
+  .opzioni-quiz button.giusta { background: #1F3A2A; color: #8FD6A8; }
+  .opzioni-quiz button.sbagliata { background: #3F1F1E; color: #F5A3A0; }
+}
 </style>
 </head>
 <body>
@@ -381,6 +440,6 @@ header.testa .sx { display: flex; align-items: center; min-width: 0; }
 <script src="config.js?v=4"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
