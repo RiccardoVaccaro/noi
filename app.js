@@ -1,6 +1,6 @@
 'use strict';
 /* 🩷 — app di coppia di Riccardo e Federica. Versione 2. */
-var VERSIONE = '3.0';
+var VERSIONE = '3.1';
 var CHIAVE = 'noi_';                       // prefisso: sullo stesso dominio c'è anche FVI
 var $ = function (s) { return document.querySelector(s); };
 var stato = {dati: null, vista: 'home', sotto: '', mese: null, giornoSel: null, lista: '', filtroDesideri: '', fotoNuove: []};
@@ -313,6 +313,7 @@ function disegna() {
   collega();
   caricaImmagini();
   if (stato.vista === 'home') caricaMeteo();
+  if (stato.vista === 'insieme' && stato.sotto === 'posti' && (stato.tabPosti || 'citta') === 'citta') disegnaMappa();
   window.scrollTo(0, scrollY);
   if (stato.scrollaOggi) { stato.scrollaOggi = false; var go = $('.giorno-viaggio.oggi'); if (go) go.scrollIntoView({block: 'start'}); window.scrollBy(0, -12); }
   if (focus === 'nuovaVoce' && $('#nuovaVoce')) $('#nuovaVoce').focus();
@@ -668,6 +669,7 @@ function vInsieme() {
   if (s === 'lettere') return vLettere();
   if (s === 'domande') return vDomande();
   if (s === 'viaggi') return vViaggi();
+  if (s === 'posti') return vPosti();
   if (s.indexOf('viaggio:') === 0) return vViaggio(trova('viaggi', s.slice(8)));
   var aperte = lista('liste').filter(function (x) { return !x.fatto; }).length;
   var bil = bilancio();
@@ -678,6 +680,7 @@ function vInsieme() {
     ['diario', '📖', 'Diario', plur(lista('diario').length, 'ricordo', 'ricordi')],
     ['desideri', '✨', 'Desideri', plur(lista('desideri').filter(function (x) { return !x.fatto; }).length, 'idea', 'idee')],
     ['viaggi', '✈️', 'Viaggi', (function () { var v = viaggioAttivo(); if (!v) return plur(lista('viaggi').length, 'viaggio', 'viaggi'); var f = fase(v); return v.titolo + (f.quando === 'durante' ? ' · in corso' : ' ' + traGiorni(f.giorni)); })()],
+    ['posti', '📍', 'I nostri posti', (function () { var p = lista('posti').filter(function (x) { return x.stato !== 'provare'; }); var c = p.filter(function (x) { return x.tipo === 'citta'; }).length; return plur(c, 'città', 'città') + ' · ' + plur(p.length - c, 'locale', 'locali'); })()],
     ['date', '🎂', 'Date importanti', dateVicine ? plur(dateVicine, 'in arrivo', 'in arrivo') : plur(lista('date').length, 'data', 'date')],
     ['lettere', '💌', 'Lettere', (function () { var n = lettereDaLeggere().length; return n ? plur(n, 'da leggere', 'da leggere') : plur(lista('lettere').length, 'lettera', 'lettere'); })()],
     ['domande', '💬', 'Domande', plur(((stato.dati.domande || {}).storico || []).length, 'risposta insieme', 'risposte insieme')]
@@ -1179,6 +1182,145 @@ function estraiDesiderio() {
   $('#estAncora').onclick = function () { chiudiFoglio(); estraiDesiderio(); };
 }
 
+/* ---------- I nostri posti (città e locali) ---------- */
+var CAT_POSTI = [['Pizza', '🍕'], ['Sushi', '🍣'], ['Fast food', '🍔'], ['Ristoranti', '🍝'], ['Poke', '🥗'], ['Dolci', '🍰'], ['Bar e caffè', '☕'], ['Altro', '🍴']];
+function iconaCat(c) { return (CAT_POSTI.filter(function (x) { return x[0] === c; })[0] || ['', '🍴'])[1]; }
+function cuoriVoto(v) { v = Math.round(Number(v) || 0); return v ? '<span class="voto">' + '❤️'.repeat(v) + '</span>' : ''; }
+function vPosti() {
+  var tab = stato.tabPosti || 'citta';
+  var tutti = lista('posti');
+  var citta = tutti.filter(function (x) { return x.tipo === 'citta' && x.stato !== 'provare'; });
+  var locali = tutti.filter(function (x) { return x.tipo !== 'citta' && x.stato !== 'provare'; });
+  var provare = tutti.filter(function (x) { return x.stato === 'provare'; });
+  var h = testa('I nostri posti', 'Dove siamo stati e dove abbiamo mangiato', true);
+  h += '<div class="scheda conta-posti"><div><b>' + citta.length + '</b>' + (citta.length === 1 ? 'città' : 'città') + '</div><i></i><div><b>' + locali.length + '</b>' + (locali.length === 1 ? 'locale' : 'locali') +
+    '</div><i></i><div><b>' + provare.length + '</b>da provare</div></div>';
+  h += '<div class="chips">' + [['citta', '🗺️ Città'], ['locali', '🍽️ Locali'], ['provare', '📌 Da provare']].map(function (t) {
+    return '<button data-tab-posti="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  if (tab === 'citta') {
+    h += '<div class="scheda mappa-scheda"><div id="mappaPosti"></div></div>';
+    citta.sort(function (a, b) { return String(b.data || '').localeCompare(String(a.data || '')) || String(a.nome).localeCompare(String(b.nome)); });
+    h += '<div class="scheda">' + (citta.length ? citta.map(rigaPosto).join('') : '<div class="vuoto">Nessuna città ancora.</div>') + '</div>';
+  } else if (tab === 'locali') {
+    var f = stato.catPosti || '';
+    var cats = CAT_POSTI.filter(function (c) { return locali.some(function (x) { return x.categoria === c[0]; }); });
+    if (locali.length > 1) h += '<button class="bottone secondario" data-azione="doveMangiamo" style="max-width:none;margin:0 0 14px">🎲 Dove mangiamo stasera?</button>';
+    h += '<div class="chips"><button data-cat-posti="" class="' + (!f ? 'on' : '') + '">Tutti</button>' + cats.map(function (c) {
+      return '<button data-cat-posti="' + esc(c[0]) + '" class="' + (f === c[0] ? 'on' : '') + '">' + c[1] + ' ' + esc(c[0]) + '</button>'; }).join('') + '</div>';
+    var gruppi = (f ? cats.filter(function (c) { return c[0] === f; }) : cats);
+    var altri = locali.filter(function (x) { return !CAT_POSTI.some(function (c) { return c[0] === x.categoria; }); });
+    if (!f && altri.length) gruppi = gruppi.concat([['__', '🍴']]);
+    h += gruppi.length ? gruppi.map(function (c) {
+      var l = c[0] === '__' ? altri : locali.filter(function (x) { return x.categoria === c[0]; });
+      l.sort(function (a, b) { return (Number(b.voto) || 0) - (Number(a.voto) || 0) || String(a.nome).localeCompare(String(b.nome)); });
+      return '<div class="sezione-titolo">' + c[1] + ' ' + esc(c[0] === '__' ? 'Altro' : c[0]) + ' · ' + l.length + '</div><div class="scheda">' + l.map(rigaPosto).join('') + '</div>';
+    }).join('') : '<div class="scheda"><div class="vuoto">Nessun locale ancora.</div></div>';
+  } else {
+    h += '<div class="scheda">' + (provare.length ? provare.map(function (x) {
+      return rigaPosto(x).replace('</div></div>', '</div><button class="mini-bottone" data-ci-siamo="' + esc(x.id) + '">Ci siamo stati ✓</button></div>');
+    }).join('') : '<div class="vuoto">Aggiungete i posti che volete provare con il +.</div>') + '</div>';
+  }
+  return h + '<button class="piu" data-azione="nuovoPosto">+</button>';
+}
+function rigaPosto(x) {
+  var ic = x.tipo === 'citta' ? '📍' : iconaCat(x.categoria);
+  var sotto = [x.tipo !== 'citta' && x.citta ? esc(x.citta) : '', x.data ? esc(meseAnno(x.data)) : '', x.nota ? esc(x.nota) : ''].filter(Boolean).join(' · ');
+  return '<div class="riga" data-posto="' + esc(x.id) + '"><span style="font-size:22px">' + ic + '</span><div class="cosa"><b>' + esc(x.nome) + ' ' + cuoriVoto(x.voto) + '</b>' +
+    (sotto ? '<span class="tenue">' + sotto + '</span>' : '') + '</div></div>';
+}
+function meseAnno(s) { var x = d(s); return MESI[x.getMonth()].slice(0, 3) + ' ' + x.getFullYear(); }
+function moduloPosto(x) {
+  var tab = stato.tabPosti || 'citta';
+  x = x || {tipo: tab === 'citta' ? 'citta' : 'locale', stato: tab === 'provare' ? 'provare' : 'stati', categoria: stato.catPosti || '', citta: ''};
+  var e = Object.assign({}, x);
+  apriFoglio('<h3>' + (x.id ? 'Modifica' : 'Nuovo posto') + '</h3>' +
+    '<div class="chips" id="poTipo"><button data-v="citta">🗺️ Città</button><button data-v="locale">🍽️ Locale</button></div>' +
+    '<label>Nome</label><input class="campo" id="poNome" maxlength="120" placeholder="" value="' + esc(e.nome || '') + '">' +
+    '<div id="poSoloLocale"><label>Che tipo di locale</label><div class="chips" id="poCat">' + CAT_POSTI.map(function (c) { return '<button data-v="' + esc(c[0]) + '">' + c[1] + ' ' + esc(c[0]) + '</button>'; }).join('') + '</div>' +
+    '<label>Città</label><input class="campo" id="poCitta" maxlength="80" placeholder="es. Caserta" value="' + esc(e.citta || '') + '" list="poCitte">' +
+    '<datalist id="poCitte">' + lista('posti').filter(function (p) { return p.tipo === 'citta'; }).map(function (p) { return '<option value="' + esc(p.nome) + '">'; }).join('') + '</datalist></div>' +
+    '<label>Stato</label><div class="chips" id="poStato"><button data-v="stati">✓ Ci siamo stati</button><button data-v="provare">📌 Da provare</button></div>' +
+    '<div id="poSoloStati"><label>Quando (facoltativo)</label><input class="campo" type="date" id="poData" value="' + esc(e.data || '') + '">' +
+    '<label>Quanto ci è piaciuto</label><div class="cuori-voto" id="poVoto">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-v="' + n + '">❤️</button>'; }).join('') + '</div></div>' +
+    '<label>Nota</label><input class="campo" id="poNota" maxlength="500" placeholder="es. la pizza col friariello, da tornarci" value="' + esc(e.nota || '') + '">' +
+    '<button class="bottone" id="poSalva" style="max-width:none;margin-top:16px">Salva</button>' +
+    (x.id ? '<button class="bottone secondario" id="poElimina" style="max-width:none">Elimina</button>' : ''));
+  function ev() {
+    document.querySelectorAll('#poTipo button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (e.tipo === 'citta' ? 'citta' : 'locale')); });
+    document.querySelectorAll('#poCat button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === e.categoria); });
+    document.querySelectorAll('#poStato button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (e.stato === 'provare' ? 'provare' : 'stati')); });
+    document.querySelectorAll('#poVoto button').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.v) <= (Number(e.voto) || 0)); });
+    $('#poSoloLocale').hidden = e.tipo === 'citta';
+    $('#poSoloStati').hidden = e.stato === 'provare';
+    $('#poNome').placeholder = e.tipo === 'citta' ? 'es. Firenze' : 'es. Pepe in Grani';
+  }
+  ev();
+  function scelta(id, k) { $(id).onclick = function (y) { var b = y.target.closest('button'); if (!b) return; e[k] = k === 'voto' ? (Number(b.dataset.v) === Number(e.voto) ? 0 : Number(b.dataset.v)) : b.dataset.v; ev(); }; }
+  scelta('#poTipo', 'tipo'); scelta('#poCat', 'categoria'); scelta('#poStato', 'stato'); scelta('#poVoto', 'voto');
+  $('#poSalva').onclick = function () {
+    var n = $('#poNome').value.trim(); if (!n) { avviso('Scrivi il nome'); return; }
+    var rec = {tipo: e.tipo === 'citta' ? 'citta' : 'locale', nome: n, nota: $('#poNota').value.trim(), stato: e.stato === 'provare' ? 'provare' : 'stati',
+      categoria: e.tipo === 'citta' ? '' : (e.categoria || 'Altro'), citta: e.tipo === 'citta' ? '' : $('#poCitta').value.trim(),
+      data: e.stato === 'provare' ? '' : $('#poData').value, voto: e.stato === 'provare' ? 0 : (Number(e.voto) || 0)};
+    if (x.id) rec.id = x.id;
+    chiudiFoglio();
+    var serveCoord = rec.tipo === 'citta' && (!x.id || x.nome !== n || !x.lat);
+    (serveCoord ? cercaCoord(n) : Promise.resolve(null)).then(function (c) {
+      if (c) { rec.lat = c.lat; rec.lon = c.lon; }
+      salvaRecord('Posti', 'posti', rec, rec.stato === 'provare' ? 'Aggiunto ai posti da provare 📌' : 'Salvato 📍');
+    });
+  };
+  if (x.id) $('#poElimina').onclick = function () { if (confirm('Eliminare ' + x.nome + '?')) { chiudiFoglio(); eliminaRecord('Posti', 'posti', x.id); } };
+}
+function cercaCoord(nome) {
+  return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=it&name=' + encodeURIComponent(nome))
+    .then(function (r) { return r.json(); }).then(function (j) { var g = j.results && j.results[0]; return g ? {lat: Math.round(g.latitude * 100) / 100, lon: Math.round(g.longitude * 100) / 100} : null; })
+    .catch(function () { return null; });
+}
+function doveMangiamo() {
+  var f = stato.catPosti || '';
+  var l = lista('posti').filter(function (x) { return x.tipo !== 'citta' && x.stato !== 'provare' && (!f || x.categoria === f); });
+  if (!l.length) return;
+  // I locali con voto più alto escono più spesso.
+  var pesi = l.map(function (x) { return 1 + (Number(x.voto) || 2); }), tot = pesi.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * tot, i = 0;
+  while (r > pesi[i]) { r -= pesi[i]; i++; }
+  var x = l[i];
+  apriFoglio('<div class="centro"><div style="font-size:56px;margin:6px 0">' + iconaCat(x.categoria) + '</div><div class="tenue">' + esc(x.categoria || '') + (x.citta ? ' · ' + esc(x.citta) : '') + '</div>' +
+    '<h3 style="margin:8px 0">' + esc(x.nome) + '</h3>' + cuoriVoto(x.voto) + (x.nota ? '<p class="tenue">' + esc(x.nota) + '</p>' : '') +
+    '<button class="bottone" id="dmAncora" style="max-width:none;margin-top:12px">Estrai di nuovo</button></div>');
+  $('#dmAncora').onclick = function () { chiudiFoglio(); doveMangiamo(); };
+}
+var mappaPosti = null, leafletPronto = null;
+function caricaLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletPronto) return leafletPronto;
+  var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+  leafletPronto = new Promise(function (ok, ko) {
+    var s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; s.onload = ok; s.onerror = function () { leafletPronto = null; ko(); }; document.head.appendChild(s);
+  });
+  return leafletPronto;
+}
+function disegnaMappa() {
+  var box = $('#mappaPosti'); if (!box) return;
+  var punti = lista('posti').filter(function (x) { return x.tipo === 'citta' && x.stato !== 'provare' && x.lat && x.lon; });
+  caricaLeaflet().then(function () {
+    if (!document.body.contains(box)) return;
+    if (mappaPosti) { mappaPosti.remove(); mappaPosti = null; }
+    var scuro = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+    mappaPosti = L.map(box, {zoomControl: false, attributionControl: true});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (scuro ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png',
+      {maxZoom: 18, attribution: '© OpenStreetMap © CARTO'}).addTo(mappaPosti);
+    var b = [];
+    punti.forEach(function (p) {
+      var ll = [Number(p.lat), Number(p.lon)]; b.push(ll);
+      L.marker(ll, {icon: L.divIcon({className: 'pin-posto', html: '🩷', iconSize: [26, 26], iconAnchor: [13, 13]})})
+        .addTo(mappaPosti).bindPopup('<b>' + esc(p.nome) + '</b>' + (p.data ? '<br>' + esc(meseAnno(p.data)) : ''));
+    });
+    if (b.length > 1) mappaPosti.fitBounds(b, {padding: [24, 24], maxZoom: 9});
+    else mappaPosti.setView(b[0] || [41.9, 12.5], b.length ? 8 : 5);
+  }).catch(function () { box.innerHTML = '<div class="vuoto" style="padding:40px 0">La mappa non si è caricata. Riprova con la connessione.</div>'; });
+}
+
 /* ---------- tira giù per aggiornare ---------- */
 (function () {
   var y0 = null, tirato = 0, ind = null;
@@ -1389,6 +1531,8 @@ function collega() {
       if (az === 'salda') salda();
       if (az === 'nuovoRicordo') moduloRicordo();
       if (az === 'nuovoDesiderio') moduloDesiderio();
+      if (az === 'nuovoPosto') moduloPosto();
+      if (az === 'doveMangiamo') doveMangiamo();
       if (az === 'nuovaData') moduloData();
       if (az === 'nuovoDoc') moduloDoc();
       if (az === 'nuovoViaggio') moduloViaggio();
@@ -1426,6 +1570,10 @@ function collega() {
     if ((el = t.closest('[data-spesa]'))) { moduloSpesa(trova('spese', el.dataset.spesa)); return; }
     if ((el = t.closest('img[data-grande]'))) { if (el.src) apriFotoGrande(el.src); return; }
     if ((el = t.closest('[data-ricordo]'))) { moduloRicordo(trova('diario', el.dataset.ricordo)); return; }
+    if ((el = t.closest('[data-tab-posti]'))) { stato.tabPosti = el.dataset.tabPosti; disegna(); return; }
+    if ((el = t.closest('[data-cat-posti]'))) { stato.catPosti = el.dataset.catPosti; disegna(); return; }
+    if ((el = t.closest('[data-ci-siamo]'))) { var po = trova('posti', el.dataset.ciSiamo); if (po) { var oggiP = new Date(); salvaRecord('Posti', 'posti', {id: po.id, stato: 'stati', data: oggiP.getFullYear() + '-' + String(oggiP.getMonth() + 1).padStart(2, '0') + '-' + String(oggiP.getDate()).padStart(2, '0')}, 'Spostato tra i posti visitati 📍'); } return; }
+    if ((el = t.closest('[data-posto]'))) { moduloPosto(trova('posti', el.dataset.posto)); return; }
     if ((el = t.closest('[data-filtro]'))) { stato.filtroDesideri = el.dataset.filtro; disegna(); return; }
     if ((el = t.closest('[data-spunta-des]'))) { var de = trova('desideri', el.dataset.spuntaDes); if (de) salvaRecord('Desideri', 'desideri', {id: de.id, fatto: !de.fatto}); return; }
     if (t.closest('a')) return;

@@ -318,6 +318,21 @@ header.testa .sx { display: flex; align-items: center; min-width: 0; }
   .liberi span { background: #1F3A2A; color: #8FD6A8; }
 }
 @media (prefers-reduced-motion: reduce) { .lettera-nuova, .tira.gira { animation: none; } }
+
+/* ---------- 3.1 posti ---------- */
+.conta-posti { display: flex; align-items: center; justify-content: space-around; text-align: center; padding: 14px 8px; font-size: 13px; color: var(--tenue); }
+.conta-posti b { display: block; font-size: 26px; font-weight: 800; color: var(--rosa-scuro); line-height: 1.1; }
+.conta-posti > i { width: 1px; align-self: stretch; background: var(--linea); }
+.mappa-scheda { padding: 0; overflow: hidden; }
+#mappaPosti { height: 260px; background: var(--rosa-tenue); z-index: 0; }
+.pin-posto { font-size: 22px; line-height: 26px; text-align: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.leaflet-popup-content { font: 14px/1.4 -apple-system, system-ui, sans-serif; }
+.voto { font-size: 11px; letter-spacing: -2px; margin-left: 4px; font-weight: 400; }
+.cuori-voto { display: flex; gap: 6px; }
+.cuori-voto button { border: 0; background: var(--rosa-tenue); border-radius: 12px; width: 48px; height: 44px; font-size: 22px; filter: grayscale(1); opacity: .45; }
+.cuori-voto button.on { filter: none; opacity: 1; background: var(--rosa-chiaro); }
+.riga .mini-bottone { flex: none; padding: 7px 10px; font-size: 13px; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -365,6 +380,6 @@ header.testa .sx { display: flex; align-items: center; min-width: 0; }
 <script src="config.js?v=4"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
